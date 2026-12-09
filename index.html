@@ -133,6 +133,8 @@ html{overflow-y:scroll;scrollbar-width:auto;scrollbar-color:#0b3ea8 light-dark(#
 .chips{display:none}
 .inst{background:transparent;color:#fff;border:1.5px solid rgb(255 255 255/.6);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600}
 .inst[hidden]{display:none}
+@media(max-width:600px){.bar{flex-wrap:nowrap;gap:8px}.inst{padding:8px 12px;font-size:15px;white-space:nowrap}.lg{display:none}.cartbtn{padding:8px 14px;white-space:nowrap}.logo{font-size:22px}.logo b{width:30px;height:30px;font-size:17px}}
+@media(max-width:360px){.logo{font-size:0;gap:0}}
 .ios{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:26;background:#0b2560;color:#fff;border-radius:16px;padding:14px 48px 14px 16px;font-size:15px;box-shadow:0 6px 20px rgb(0 0 0/.3)}
 .ios[hidden]{display:none}
 .ios button{position:absolute;top:6px;right:6px;width:40px;height:40px;background:transparent;border:0;color:#fff;font-size:24px}
@@ -147,7 +149,7 @@ html{overflow-y:scroll;scrollbar-width:auto;scrollbar-color:#0b3ea8 light-dark(#
 <header><div class="bar">
   <a class="logo" href="#inicio"><b>✓</b>Limpito</a>
   <nav><a href="#catalogo">Productos</a><a href="#mayorista">Por mayor</a><a href="#ayuda">Preguntas</a><a href="#contacto">Contacto</a></nav>
-  <button class="inst" id="install" hidden>Instalar app</button>
+  <button class="inst" id="install" hidden aria-label="Instalar app">⤓ Instalar<span class="lg"> app</span></button>
   <button class="cartbtn" id="openCart" aria-label="Abrir carrito">Carrito <span id="count">0</span></button>
 </div></header>
 
@@ -217,7 +219,7 @@ html{overflow-y:scroll;scrollbar-width:auto;scrollbar-color:#0b3ea8 light-dark(#
 </aside>
 <div class="toast" id="toast" role="status"></div>
 <button class="up" id="up" aria-label="Volver arriba">↑</button>
-<div class="ios" id="ios" hidden>Para instalar Limpito en tu iPhone: tocá <b>Compartir</b> y después <b>Agregar a inicio</b>.<button id="iosX" aria-label="Cerrar">×</button></div>
+<div class="ios" id="ios" hidden role="dialog" aria-live="polite"><span id="iosT"></span><button id="iosX" aria-label="Cerrar">×</button></div>
 
 <script>
 {
@@ -397,14 +399,30 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 }
 let deferred = null;
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#install').hidden = false; });
-addEventListener('appinstalled', () => { $('#install').hidden = true; toast('¡App instalada!'); });
+const ua = navigator.userAgent;
+const isIOS = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+const isAndroid = /android/i.test(ua);
+const framed = (() => { try { return window.top !== window } catch(e) { return true } })();
+const howTo = () => {
+  if (framed) return 'Para instalarla, abrí la página publicada (el link de github.io) en el navegador del celular.';
+  if (isIOS) return 'En iPhone: tocá el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba) y elegí <b>Agregar a inicio</b>.';
+  if (/samsungbrowser/i.test(ua)) return 'En Samsung Internet: tocá el menú <b>☰</b> abajo a la derecha y elegí <b>Agregar página a</b> → <b>Pantalla de inicio</b>.';
+  if (isAndroid) return 'Tocá el menú <b>⋮</b> arriba a la derecha y elegí <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>.';
+  if (/firefox/i.test(ua)) return 'Firefox en computadora no instala apps. Abrí la página en <b>Chrome</b> o <b>Edge</b>.';
+  if (/safari/i.test(ua) && !/chrome|edg/i.test(ua)) return 'En Safari para Mac: menú <b>Archivo</b> → <b>Agregar al Dock</b>.';
+  return 'Buscá el ícono de instalar a la derecha de la barra de direcciones, o el menú <b>⋮</b> → <b>Instalar Limpito</b>.';
+};
+const showHow = () => { $('#iosT').innerHTML = howTo(); $('#ios').hidden = false; };
+if (!standalone) $('#install').hidden = false;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
+addEventListener('appinstalled', () => { $('#install').hidden = true; $('#ios').hidden = true; toast('¡App instalada!'); });
 $('#install').addEventListener('click', async () => {
-  if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('#install').hidden = true;
+  if (!deferred) { showHow(); return; }
+  deferred.prompt(); const r = await deferred.userChoice; deferred = null;
+  if (r.outcome === 'accepted') $('#install').hidden = true;
 });
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 let iosSeen = false; try { iosSeen = localStorage.getItem('limpito-ios') === '1' } catch(e) {}
-if (isIOS && !standalone && !iosSeen && location.protocol === 'https:') $('#ios').hidden = false;
+if (isIOS && !standalone && !iosSeen && !framed && location.protocol === 'https:') showHow();
 $('#iosX').addEventListener('click', () => { $('#ios').hidden = true; try { localStorage.setItem('limpito-ios','1') } catch(e) {} });
 
 addEventListener('scroll', () => $('#up').classList.toggle('on', scrollY > 500), {passive:true});

@@ -1,0 +1,22 @@
+{
+  "name": "Limpito · Artículos de limpieza",
+  "short_name": "Limpito",
+  "description": "Comprá artículos de limpieza y pedí por WhatsApp.",
+  "lang": "es-AR",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b3ea8",
+  "theme_color": "#0b3ea8",
+  "categories": ["shopping"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Ver productos", "url": "./#catalogo", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Precios por mayor", "url": "./#mayorista", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]}
+  ]
+}

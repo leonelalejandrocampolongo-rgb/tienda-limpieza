@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3ea8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Limpito">
+<title>Tienda de Limpieza</title>
+<meta name="claude:search" content="Prototipo de tienda online de artículos de limpieza con catálogo por categorías, buscador, carrito y pedido enviado por WhatsApp. Diseño en azul intenso con acentos amarillo limón y productos ilustrados como botellas, sprays y bidones. Se puede instalar en el celular como app (PWA) y abre sin conexión. Similar a una tienda Tiendanube o Shopify pequeña.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday comercio de barrio, fresco y confiable
+   IDEA la góndola de un almacén de limpieza: estantes con envases de colores
+   PICTURE estantería ilustrada con bidones, sprays y botellas sobre fondo azul
+   COLOUR azul intenso #0b3ea8, blanco, amarillo limón #ffe03a, cada producto su color de envase
+   TYPE Baloo 2 (rótulos tipo etiqueta) + Inter
+   LAYOUT laptop: banda azul con título arriba y góndola debajo a lo ancho; teléfono: título, góndola, catálogo */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07142e);--ink:light-dark(#0c1a33,#eaf0ff);--blue:light-dark(#0b3ea8,#0d2f7a);--blue2:light-dark(#0a2f80,#0a2560);--lemon:#ffe03a;--card:light-dark(#f2f6ff,#0e1f44);--line:light-dark(#d6e0f5,#22355f);--mut:light-dark(#4a5875,#a9b7d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Inter,sans-serif;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{position:sticky;top:0;z-index:20;background:var(--blue);color:#fff;padding-top:env(safe-area-inset-top,0px)}
+.bar{display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px,env(safe-area-inset-right,0px)) 10px max(5vw,16px,env(safe-area-inset-left,0px));max-width:1240px;margin:0 auto;flex-wrap:wrap}
+.logo{font:800 26px "Baloo 2",sans-serif;color:#fff;text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo b{background:var(--lemon);color:#0b3ea8;border-radius:50%;width:34px;height:34px;display:grid;place-items:center;font-size:20px}
+nav{display:flex;gap:18px;flex-wrap:wrap}
+nav a{color:#dfe8ff;text-decoration:none;font-weight:500}
+nav a:hover{color:#fff;text-decoration:underline}
+.cartbtn{margin-left:auto;background:var(--lemon);color:#0b2560;border:0;border-radius:999px;padding:10px 18px;font-weight:700;min-height:44px;display:flex;gap:8px;align-items:center}
+.cartbtn span{background:#0b3ea8;color:#fff;border-radius:999px;padding:0 8px;font-size:14px}
+.hero{background:var(--blue);color:#fff;padding-bottom:0}
+.hero .top{display:flex;flex-wrap:wrap;gap:12px 40px;align-items:end;justify-content:space-between}
+.hero h1{font-size:clamp(34px,5vw,52px);max-width:16ch}
+.hero p{margin:10px 0 0;color:#dfe8ff;max-width:52ch}
+.perks{display:flex;gap:10px;flex-wrap:wrap}
+.perk{background:var(--blue2);border-radius:12px;padding:10px 14px;font-size:14px;color:#fff}
+.perk b{display:block;color:var(--lemon);font-size:15px}
+.shelf{height:clamp(130px,16vw,190px);margin-top:12px;position:relative}
+.shelf svg{position:absolute;inset:0;width:100%;height:100%}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:22px}
+.tools h2{font-size:clamp(28px,3.5vw,38px);margin-right:auto}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.chip{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:8px 16px;min-height:44px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+#q,select{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 14px;min-height:44px}
+#q{width:min(100%,280px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+.prod{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.prod .img{aspect-ratio:1/1;border-radius:12px;background:light-dark(#fff,#132a5a);display:grid;place-items:center;position:relative}
+.prod .img svg{width:78%;height:78%}
+.tag{position:absolute;top:8px;left:8px;background:var(--lemon);color:#0b2560;font-size:13px;font-weight:700;border-radius:8px;padding:2px 8px}
+.prod h3{font-size:20px;margin-top:4px}
+.prod .meta{color:var(--mut);font-size:14px}
+.prod .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px}
+.price{font:800 22px "Baloo 2",sans-serif;white-space:nowrap}
+.add{background:var(--blue);color:#fff;border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:600}
+.add:hover{filter:brightness(1.15)}
+.empty{padding:40px;text-align:center;color:var(--mut)}
+.whole{background:var(--lemon);color:#0b2560}
+.whole .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:center}
+.whole h2{font-size:clamp(28px,3.5vw,40px)}
+.tiers{display:grid;gap:10px}
+.tier{background:#fff;border-radius:14px;padding:14px 18px;display:flex;justify-content:space-between;gap:12px;color:#0b2560}
+.tier b{font:800 22px "Baloo 2",sans-serif;white-space:nowrap}
+.faq .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 32px}
+.faq h2{grid-column:1/-1;font-size:clamp(28px,3.5vw,38px)}
+.faq h3{font-size:20px;margin-bottom:4px}
+.faq p{margin:0;color:var(--mut)}
+footer{background:var(--blue2);color:#dfe8ff}
+footer .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px}
+footer h3{color:#fff;font-size:20px;margin-bottom:6px}
+footer p{margin:0}
+.note{font-size:13px;opacity:.8;margin-top:24px}
+.scrim{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:30;display:none}
+.scrim.on{display:block}
+aside{position:fixed;top:0;right:0;bottom:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);width:min(420px,100%);background:var(--bg);z-index:31;transform:translateX(105%);transition:transform .25s;display:flex;flex-direction:column;box-shadow:-8px 0 24px rgb(0 0 0/.2)}
+aside.on{transform:none}
+@media(prefers-reduced-motion:reduce){aside{transition:none}}
+.ahead{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.ahead h2{font-size:28px}
+.x{background:transparent;border:0;color:var(--ink);font-size:28px;width:44px;height:44px;border-radius:10px}
+.abody{flex:1;overflow:auto;padding:12px 20px}
+.line{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.line svg{width:56px;height:56px;background:var(--card);border-radius:10px;padding:4px}
+.line .n{font-weight:600;font-size:15px}
+.qty{display:flex;align-items:center;gap:4px;margin-top:4px}
+.qty button{width:36px;height:36px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:700}
+.qty span{min-width:28px;text-align:center;font-variant-numeric:tabular-nums}
+.afoot{padding:16px 20px;border-top:1px solid var(--line);display:grid;gap:8px}
+.sum{display:flex;justify-content:space-between}
+.sum.t{font:800 24px "Baloo 2",sans-serif}
+.meter{height:8px;background:var(--card);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--lemon)}
+.small{font-size:14px;color:var(--mut)}
+.go{background:#1faa59;color:#fff;border:0;border-radius:14px;padding:14px;font-weight:700;min-height:48px;width:100%}
+.go:disabled{opacity:.5;cursor:not-allowed}
+form{display:grid;gap:12px}
+label{font-weight:600;font-size:14px;display:grid;gap:4px}
+form input,form textarea,form select{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;width:100%}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{flex:1;font-weight:500;border:1.5px solid var(--line);border-radius:10px;padding:10px;display:flex;gap:8px;align-items:center;min-height:44px}
+.seg input{width:auto}
+.ok pre{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:12px;font-size:14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns a,.btns button{flex:1;text-align:center;text-decoration:none;border-radius:12px;padding:12px;font-weight:700;min-height:44px;border:0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0b2560;color:#fff;padding:10px 18px;border-radius:12px;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+html{overflow-y:scroll;scrollbar-width:auto;scrollbar-color:#0b3ea8 light-dark(#e3eaf8,#0e1f44);scroll-behavior:smooth}
+::-webkit-scrollbar{width:14px}
+::-webkit-scrollbar-track{background:light-dark(#e3eaf8,#0e1f44)}
+::-webkit-scrollbar-thumb{background:#0b3ea8;border-radius:99px;border:3px solid light-dark(#e3eaf8,#0e1f44)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.cta{display:inline-flex;align-items:center;margin-top:16px;background:var(--lemon);color:#0b2560;text-decoration:none;font-weight:700;border-radius:12px;padding:12px 20px;min-height:44px}
+.shop{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:start}
+.side{position:sticky;top:84px;display:grid;gap:6px}
+.side h3{font-size:20px;margin-bottom:4px}
+.side .chip{text-align:left;border-radius:12px;display:flex;justify-content:space-between;gap:8px}
+.side .chip small{opacity:.7}
+.chips{display:none}
+.inst{background:transparent;color:#fff;border:1.5px solid rgb(255 255 255/.6);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600}
+.inst[hidden]{display:none}
+.ios{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:26;background:#0b2560;color:#fff;border-radius:16px;padding:14px 48px 14px 16px;font-size:15px;box-shadow:0 6px 20px rgb(0 0 0/.3)}
+.ios[hidden]{display:none}
+.ios button{position:absolute;top:6px;right:6px;width:40px;height:40px;background:transparent;border:0;color:#fff;font-size:24px}
+.up{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;width:52px;height:52px;border-radius:50%;border:0;background:var(--lemon);color:#0b2560;font-size:24px;font-weight:800;box-shadow:0 4px 12px rgb(0 0 0/.25);opacity:0;pointer-events:none;transition:opacity .2s}
+.up.on{opacity:1;pointer-events:auto}
+@media(max-width:900px){.shop{grid-template-columns:minmax(0,1fr)}.side{display:none}.chips{display:flex;flex-wrap:nowrap;overflow-x:auto;position:sticky;top:64px;z-index:10;background:var(--bg);padding:8px 0;margin-bottom:12px}.chips .chip{flex:none}.chips .chip small{display:none}}
+@media(max-width:720px){nav{display:none}.whole .wrap{grid-template-columns:1fr}}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.prod{padding:10px}.prod h3{font-size:17px}.prod .row{flex-direction:column;align-items:stretch}.price{font-size:20px}#q{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <a class="logo" href="#inicio"><b>✓</b>Limpito</a>
+  <nav><a href="#catalogo">Productos</a><a href="#mayorista">Por mayor</a><a href="#ayuda">Preguntas</a><a href="#contacto">Contacto</a></nav>
+  <button class="inst" id="install" hidden>Instalar app</button>
+  <button class="cartbtn" id="openCart" aria-label="Abrir carrito">Carrito <span id="count">0</span></button>
+</div></header>
+
+<section class="band hero" id="inicio"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Todo para la limpieza, directo a tu casa</h1>
+      <p>Lavandina, detergentes, desengrasantes y accesorios. Comprá suelto o por bulto y coordinamos la entrega por WhatsApp.</p>
+      <a class="cta" href="#catalogo">Ver productos ↓</a>
+    </div>
+    <div class="perks">
+      <div class="perk"><b>Envío gratis</b>desde $60.000</div>
+      <div class="perk"><b>Precio mayorista</b>desde 12 unidades</div>
+      <div class="perk"><b>Pagá como quieras</b>efectivo, transferencia, MP</div>
+    </div>
+  </div>
+  <div class="shelf"><svg id="shelf" aria-hidden="true"></svg></div>
+</div></section>
+
+<section class="band" id="catalogo"><div class="wrap">
+  <div class="tools">
+    <h2>Productos</h2>
+    <input id="q" type="search" placeholder="Buscar: lavandina, spray…" aria-label="Buscar productos">
+    <select id="sort" aria-label="Ordenar">
+      <option value="pop">Más vendidos</option><option value="asc">Menor precio</option><option value="desc">Mayor precio</option>
+    </select>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="shop">
+    <div class="side"><h3>Categorías</h3><div id="side" style="display:grid;gap:6px"></div></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <p class="note">Nombre, productos y precios son de ejemplo, para mostrar cómo funciona la tienda.</p>
+</div></section>
+
+<section class="band whole" id="mayorista"><div class="wrap">
+  <div>
+    <h2>¿Tenés un comercio, consorcio u oficina?</h2>
+    <p>Armamos precios especiales por volumen. El descuento se aplica solo en el carrito cuando llegás a la cantidad.</p>
+  </div>
+  <div class="tiers">
+    <div class="tier"><span>12 a 35 unidades</span><b>10% off</b></div>
+    <div class="tier"><span>36 unidades o más</span><b>15% off</b></div>
+    <div class="tier"><span>Pedidos fijos mensuales</span><b>a convenir</b></div>
+  </div>
+</div></section>
+
+<section class="band faq" id="ayuda"><div class="wrap">
+  <h2>Preguntas frecuentes</h2>
+  <div><h3>¿Cómo compro?</h3><p>Agregás productos al carrito, completás tus datos y el pedido se envía por WhatsApp. Te confirmamos stock y horario.</p></div>
+  <div><h3>¿Hacen envíos?</h3><p>Sí, en la zona. Gratis desde $60.000; si no, $4.500. También podés retirar por el local.</p></div>
+  <div><h3>¿Cómo pago?</h3><p>Efectivo al recibir, transferencia o Mercado Pago. Te pasamos los datos al confirmar.</p></div>
+  <div><h3>¿Venden suelto?</h3><p>Sí. Los bidones de 5 litros rinden más y bajan el precio por litro.</p></div>
+</div></section>
+
+<footer class="band" id="contacto"><div class="wrap">
+  <div><h3>Limpito</h3><p>Artículos de limpieza para hogar y comercio.</p></div>
+  <div><h3>Horarios</h3><p>Lunes a viernes 9 a 19 h<br>Sábados 9 a 13 h</p></div>
+  <div><h3>Contacto</h3><p>WhatsApp 11 5555-0000<br>Av. Ejemplo 1234</p></div>
+</div></footer>
+
+<div class="scrim" id="scrim"></div>
+<aside id="cart" aria-label="Carrito" aria-hidden="true">
+  <div class="ahead"><h2 id="ctitle">Tu carrito</h2><button class="x" id="closeCart" aria-label="Cerrar">×</button></div>
+  <div class="abody" id="cbody"></div>
+  <div class="afoot" id="cfoot"></div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+<button class="up" id="up" aria-label="Volver arriba">↑</button>
+<div class="ios" id="ios" hidden>Para instalar Limpito en tu iPhone: tocá <b>Compartir</b> y después <b>Agregar a inicio</b>.<button id="iosX" aria-label="Cerrar">×</button></div>
+
+<script>
+{
+const WA = '5491155550000'; // número de ejemplo
+const SHIP = 4500, FREE = 60000;
+const CATS = ['Todos','Lavandinas','Cocina','Pisos','Ropa','Baño y vidrios','Accesorios'];
+const P = [
+  {id:'lav1',n:'Lavandina concentrada',s:'1 litro',c:'Lavandinas',p:1450,f:'bot',col:'#2a9df4',pop:1},
+  {id:'lav5',n:'Lavandina concentrada',s:'Bidón 5 litros',c:'Lavandinas',p:5900,f:'bid',col:'#2a9df4',pop:2,tag:'Rinde más'},
+  {id:'lavg',n:'Lavandina en gel',s:'700 ml',c:'Lavandinas',p:2300,f:'bot',col:'#7fc8ff',pop:9},
+  {id:'det',n:'Detergente limón',s:'750 ml',c:'Cocina',p:1900,f:'bot',col:'#ffd21f',pop:3},
+  {id:'det5',n:'Detergente limón',s:'Bidón 5 litros',c:'Cocina',p:8400,f:'bid',col:'#ffd21f',pop:5,tag:'Rinde más'},
+  {id:'des',n:'Desengrasante',s:'Spray 500 ml',c:'Cocina',p:3200,f:'spr',col:'#ff7a1a',pop:6},
+  {id:'pis',n:'Limpiador de pisos lavanda',s:'900 ml',c:'Pisos',p:1700,f:'bot',col:'#a26bff',pop:4},
+  {id:'pis5',n:'Limpiador de pisos lavanda',s:'Bidón 5 litros',c:'Pisos',p:7200,f:'bid',col:'#a26bff',pop:7},
+  {id:'pino',n:'Limpiador de pisos pino',s:'900 ml',c:'Pisos',p:1700,f:'bot',col:'#2fbf71',pop:12},
+  {id:'jab',n:'Jabón líquido para ropa',s:'3 litros',c:'Ropa',p:6900,f:'bid',col:'#3b6cff',pop:8},
+  {id:'sua',n:'Suavizante',s:'3 litros',c:'Ropa',p:4800,f:'bid',col:'#ff8fc7',pop:10},
+  {id:'vid',n:'Limpiavidrios',s:'Spray 500 ml',c:'Baño y vidrios',p:2100,f:'spr',col:'#33d1e0',pop:11},
+  {id:'ant',n:'Antisarro para baño',s:'Spray 500 ml',c:'Baño y vidrios',p:2900,f:'spr',col:'#00b39b',pop:14},
+  {id:'alc',n:'Alcohol 70%',s:'Spray 500 ml',c:'Baño y vidrios',p:2600,f:'spr',col:'#e8eef7',pop:13},
+  {id:'esp',n:'Esponjas doble faz',s:'Pack x3',c:'Accesorios',p:1300,f:'esp',col:'#ffd21f',pop:15},
+  {id:'tra',n:'Trapo de piso gris',s:'Unidad',c:'Accesorios',p:1100,f:'tra',col:'#9aa3b2',pop:16},
+  {id:'bal',n:'Balde con escurridor',s:'12 litros',c:'Accesorios',p:5600,f:'bal',col:'#ff4d5e',pop:17},
+  {id:'gua',n:'Guantes de látex',s:'Talle M',c:'Accesorios',p:1600,f:'gua',col:'#ffb020',pop:18},
+];
+const $ = s => document.querySelector(s);
+const money = v => '$' + Math.round(v).toLocaleString('es-AR');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Dibujos de envases
+const draw = (f, col) => {
+  const sh = 'rgb(0 0 0/.18)', hi = 'rgb(255 255 255/.45)';
+  const lab = (x,y,w,h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#fff" opacity=".92"/><rect x="${x+6}" y="${y+h/2-3}" width="${w-12}" height="6" rx="3" fill="${col}" opacity=".7"/>`;
+  const S = {
+    bot:`<rect x="42" y="8" width="16" height="12" rx="2" fill="#fff" stroke="${sh}"/><path d="M36 20h28l6 14v54a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6V34z" fill="${col}"/><path d="M58 20h6l6 14v54a6 6 0 0 1-6 6h-6z" fill="${sh}"/><rect x="34" y="34" width="5" height="44" rx="2.5" fill="${hi}"/>${lab(34,48,30,22)}`,
+    bid:`<path d="M20 28h44a10 10 0 0 1 10 10v50a6 6 0 0 1-6 6H22a6 6 0 0 1-6-6V32a4 4 0 0 1 4-4z" fill="${col}"/><path d="M64 28h0a10 10 0 0 1 10 10v50a6 6 0 0 1-6 6h-4z" fill="${sh}"/><path d="M52 28V16h16a8 8 0 0 1 8 8v18h-8V24h-8v4z" fill="${col}"/><rect x="24" y="12" width="14" height="16" rx="2" fill="#fff" stroke="${sh}"/><rect x="20" y="38" width="5" height="46" rx="2.5" fill="${hi}"/>${lab(26,50,36,26)}`,
+    spr:`<path d="M34 14h22l10 6v6H52v8H40v-8h-6z" fill="#fff" stroke="${sh}"/><path d="M44 26h-6v6" stroke="${sh}" fill="none" stroke-width="3"/><path d="M38 34h18l4 10v44a6 6 0 0 1-6 6H40a6 6 0 0 1-6-6V44z" fill="${col}"/><path d="M52 34h4l4 10v44a6 6 0 0 1-6 6h-2z" fill="${sh}"/><rect x="37" y="46" width="4" height="38" rx="2" fill="${hi}"/>${lab(38,56,18,20)}`,
+    esp:[0,1,2].map(i=>`<g transform="translate(${10+i*6} ${58-i*18})"><rect width="64" height="14" rx="3" fill="#2fbf71"/><rect y="12" width="64" height="18" rx="3" fill="${col}"/><rect y="24" width="64" height="6" rx="3" fill="${sh}"/></g>`).join(''),
+    tra:`<path d="M14 30h72l-4 56H18z" fill="${col}"/><path d="M14 30h72l-2 10H16z" fill="${sh}"/>${[0,1,2,3,4,5].map(i=>`<path d="M${22+i*11} 44v36" stroke="${hi}" stroke-width="2"/>`).join('')}<path d="M14 30h72" stroke="#3b6cff" stroke-width="4"/>`,
+    bal:`<path d="M10 34h80l-8 54a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6z" fill="${col}"/><path d="M70 34h20l-8 54a6 6 0 0 1-6 6h-6z" fill="${sh}"/><ellipse cx="50" cy="34" rx="40" ry="8" fill="${col}"/><ellipse cx="50" cy="34" rx="34" ry="5" fill="${sh}"/><path d="M14 36C14 6 86 6 86 36" fill="none" stroke="#9aa3b2" stroke-width="3"/><rect x="18" y="44" width="5" height="40" rx="2.5" fill="${hi}"/>`,
+    gua:`<path d="M30 92V56l-8-22a5 5 0 0 1 9-4l7 16V18a5 5 0 0 1 10 0v24V12a5 5 0 0 1 10 0v30V16a5 5 0 0 1 10 0v30V26a5 5 0 0 1 10 0v40c0 14-6 22-10 26z" fill="${col}"/><path d="M72 46v20c0 14-6 22-10 26H52c6-8 12-14 12-28V46z" fill="${sh}"/>`
+  };
+  return `<svg viewBox="0 0 100 100" role="img">${S[f]}</svg>`;
+};
+
+// Góndola del encabezado
+const shelf = $('#shelf');
+const drawShelf = () => {
+  const W = shelf.clientWidth, H = shelf.clientHeight;
+  const size = H*0.8, gap = size*0.08, n = Math.ceil(W/(size+gap))+1;
+  const order = ['bid','spr','bot','bal','bid','bot','spr','bot','bid','spr','esp','bot'];
+  let s = `<rect x="0" y="${H-22}" width="${W}" height="22" fill="#082b78"/><rect x="0" y="${H-22}" width="${W}" height="5" fill="#2a5ed6"/>`;
+  let seed = 7, x = gap;
+  for (let i = 0; i < n; i++) {
+    seed = seed*16807%2147483647;
+    const p = P.filter(q => q.f === order[i%order.length]);
+    const it = p[seed % p.length];
+    const k = size*(0.82 + (seed%20)/100);
+    s += `<ellipse cx="${x+k/2}" cy="${H-22}" rx="${k*0.36}" ry="4" fill="rgb(0 0 0/.25)"/><svg x="${x}" y="${H-22-k}" width="${k}" height="${k}" viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet">${draw(it.f,it.col).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg>`;
+    x += k*0.78 + gap;
+  }
+  shelf.innerHTML = s;
+};
+const shelfRO = new ResizeObserver(drawShelf); shelfRO.observe(shelf);
+
+// Estado
+let cat = 'Todos', q = '', sort = 'pop', cart = {};
+try { cart = JSON.parse(localStorage.getItem('limpito-cart') || '{}') } catch(e) {}
+const save = () => { try { localStorage.setItem('limpito-cart', JSON.stringify(cart)) } catch(e) {} };
+
+const renderChips = () => {
+  const html = CATS.map(c => `<button class="chip" aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(c)} <small>${c==='Todos'?P.length:P.filter(p=>p.c===c).length}</small></button>`).join('');
+  $('#chips').innerHTML = html; $('#side').innerHTML = html;
+};
+const renderGrid = () => {
+  const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+  let list = P.filter(p => (cat==='Todos'||p.c===cat) && norm(p.n+' '+p.s+' '+p.c).includes(norm(q)));
+  list.sort((a,b) => sort==='asc' ? a.p-b.p : sort==='desc' ? b.p-a.p : a.pop-b.pop);
+  $('#grid').innerHTML = list.length ? list.map(p => `
+    <article class="prod">
+      <div class="img">${p.tag?`<span class="tag">${esc(p.tag)}</span>`:''}${draw(p.f,p.col)}</div>
+      <h3>${esc(p.n)}</h3><div class="meta">${esc(p.s)}</div>
+      <div class="row"><span class="price">${money(p.p)}</span><button class="add" data-id="${p.id}">Agregar</button></div>
+    </article>`).join('') : `<div class="empty">No encontramos “${esc(q)}”. Probá con otra palabra.</div>`;
+};
+
+const totals = () => {
+  const items = Object.entries(cart).map(([id,n]) => ({...P.find(p=>p.id===id), q:n})).filter(i=>i.id);
+  const units = items.reduce((a,i)=>a+i.q,0);
+  const sub = items.reduce((a,i)=>a+i.p*i.q,0);
+  const pct = units>=36 ? 15 : units>=12 ? 10 : 0;
+  const disc = sub*pct/100;
+  return {items, units, sub, pct, disc, after: sub-disc};
+};
+
+let step = 'cart', lastMsg = '';
+const renderCart = () => {
+  const t = totals();
+  $('#count').textContent = t.units;
+  const ship = (deliv) => deliv==='retiro' || t.after>=FREE ? 0 : SHIP;
+  if (step === 'cart') {
+    $('#ctitle').textContent = 'Tu carrito';
+    $('#cbody').innerHTML = t.items.length ? t.items.map(i => `
+      <div class="line">${draw(i.f,i.col)}
+        <div><div class="n">${esc(i.n)}</div><div class="small">${esc(i.s)} · ${money(i.p)}</div>
+          <div class="qty"><button data-d="-1" data-id="${i.id}" aria-label="Quitar uno">−</button><span>${i.q}</span><button data-d="1" data-id="${i.id}" aria-label="Agregar uno">+</button></div></div>
+        <b class="price" style="font-size:18px">${money(i.p*i.q)}</b></div>`).join('')
+      : `<div class="empty">Tu carrito está vacío.<br>Agregá productos del catálogo.</div>`;
+    const left = FREE - t.after;
+    const toWhole = t.units < 12 ? `Sumá ${12-t.units} unidades más y tenés 10% off.` : t.units < 36 ? `Sumá ${36-t.units} unidades más para el 15% off.` : 'Tenés el mejor precio mayorista.';
+    $('#cfoot').innerHTML = t.items.length ? `
+      <div class="meter"><i style="width:${Math.min(100,t.after/FREE*100)}%"></i></div>
+      <div class="small">${left>0 ? `Te faltan ${money(left)} para el envío gratis.` : '¡Tenés envío gratis!'} ${toWhole}</div>
+      <div class="sum"><span>Subtotal</span><span>${money(t.sub)}</span></div>
+      ${t.pct ? `<div class="sum"><span>Descuento mayorista ${t.pct}%</span><span>−${money(t.disc)}</span></div>` : ''}
+      <div class="sum t"><span>Total</span><span>${money(t.after)}</span></div>
+      <button class="go" id="toCheckout">Continuar con el pedido</button>` : '';
+  } else if (step === 'form') {
+    $('#ctitle').textContent = 'Tus datos';
+    $('#cbody').innerHTML = `<form id="f">
+      <label>Nombre y apellido<input id="fn" required autocomplete="name"></label>
+      <label>Teléfono<input id="ft" required type="tel" autocomplete="tel"></label>
+      <div class="seg"><label><input type="radio" name="del" value="envio" checked> Envío a domicilio</label><label><input type="radio" name="del" value="retiro"> Retiro en el local</label></div>
+      <label id="addrL">Dirección<input id="fa" autocomplete="street-address"></label>
+      <label>Forma de pago<select id="fp"><option>Efectivo</option><option>Transferencia</option><option>Mercado Pago</option></select></label>
+      <label>Comentarios<textarea id="fc" rows="2" placeholder="Ej: tocar timbre 2B"></textarea></label>
+      <button class="go" type="submit">Armar pedido</button>
+      <button type="button" class="chip" id="back">Volver al carrito</button></form>`;
+    $('#cfoot').innerHTML = `<div class="sum t"><span>Total productos</span><span>${money(t.after)}</span></div>`;
+  } else {
+    $('#ctitle').textContent = 'Pedido listo';
+    $('#cbody').innerHTML = `<div class="ok"><p>Revisá el resumen y envialo por WhatsApp. Te respondemos para confirmar.</p><pre>${esc(lastMsg)}</pre></div>`;
+    $('#cfoot').innerHTML = `<div class="btns"><a class="go" href="https://wa.me/${WA}?text=${encodeURIComponent(lastMsg)}" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="chip" id="copy">Copiar</button></div><button class="chip" id="newOrder">Empezar otro pedido</button>`;
+  }
+  renderCart.ship = ship;
+};
+
+const toast = m => { const e=$('#toast'); e.textContent=m; e.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('on'),1600); };
+const open = v => { $('#cart').classList.toggle('on',v); $('#scrim').classList.toggle('on',v); $('#cart').setAttribute('aria-hidden',!v); if(!v) { if(step==='form') step='cart'; renderCart(); } };
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button,[data-c]'); if (!b) return;
+  if (b.dataset.c) { cat = b.dataset.c; renderChips(); renderGrid(); const g=$('#catalogo'); if (g.getBoundingClientRect().top < 0) g.scrollIntoView(); }
+  else if (b.id==='up') window.scrollTo({top:0});
+  else if (b.classList.contains('add')) { cart[b.dataset.id]=(cart[b.dataset.id]||0)+1; save(); renderCart(); toast('Agregado al carrito'); }
+  else if (b.dataset.d) { const id=b.dataset.id; cart[id]=(cart[id]||0)+ +b.dataset.d; if(cart[id]<=0) delete cart[id]; save(); renderCart(); }
+  else if (b.id==='openCart') { step='cart'; renderCart(); open(true); }
+  else if (b.id==='closeCart') open(false);
+  else if (b.id==='toCheckout') { step='form'; renderCart(); }
+  else if (b.id==='back') { step='cart'; renderCart(); }
+  else if (b.id==='newOrder') { cart={}; save(); step='cart'; renderCart(); open(false); }
+  else if (b.id==='copy') { navigator.clipboard?.writeText(lastMsg).then(()=>toast('Pedido copiado'),()=>toast('No se pudo copiar')); }
+});
+$('#scrim').addEventListener('click', () => open(false));
+document.addEventListener('keydown', e => { if (e.key==='Escape') open(false); });
+document.addEventListener('change', e => { if (e.target.name==='del') $('#addrL').style.display = e.target.value==='retiro' ? 'none' : ''; });
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const t = totals(), del = document.querySelector('[name=del]:checked').value;
+  if (del==='envio' && !$('#fa').value.trim()) { $('#fa').focus(); toast('Falta la dirección'); return; }
+  const ship = renderCart.ship(del);
+  lastMsg = [`Hola! Quiero hacer este pedido:`, ``,
+    ...t.items.map(i=>`• ${i.q} x ${i.n} (${i.s}) — ${money(i.p*i.q)}`), ``,
+    `Subtotal: ${money(t.sub)}`, t.pct?`Descuento ${t.pct}%: −${money(t.disc)}`:null,
+    `Envío: ${del==='retiro'?'Retiro en el local':ship?money(ship):'Gratis'}`,
+    `TOTAL: ${money(t.after+ship)}`, ``,
+    `Nombre: ${$('#fn').value.trim()}`, `Teléfono: ${$('#ft').value.trim()}`,
+    del==='envio'?`Dirección: ${$('#fa').value.trim()}`:null,
+    `Pago: ${$('#fp').value}`, $('#fc').value.trim()?`Comentarios: ${$('#fc').value.trim()}`:null
+  ].filter(l=>l!==null).join('\n');
+  step='done'; renderCart();
+});
+// PWA: service worker e instalación
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+let deferred = null;
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#install').hidden = false; });
+addEventListener('appinstalled', () => { $('#install').hidden = true; toast('¡App instalada!'); });
+$('#install').addEventListener('click', async () => {
+  if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('#install').hidden = true;
+});
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+let iosSeen = false; try { iosSeen = localStorage.getItem('limpito-ios') === '1' } catch(e) {}
+if (isIOS && !standalone && !iosSeen && location.protocol === 'https:') $('#ios').hidden = false;
+$('#iosX').addEventListener('click', () => { $('#ios').hidden = true; try { localStorage.setItem('limpito-ios','1') } catch(e) {} });
+
+addEventListener('scroll', () => $('#up').classList.toggle('on', scrollY > 500), {passive:true});
+$('#q').addEventListener('input', e => { q = e.target.value; renderGrid(); });
+$('#sort').addEventListener('change', e => { sort = e.target.value; renderGrid(); });
+
+// Estado inicial de ejemplo para la demo
+if (!Object.keys(cart).length) cart = {lav5:2, det:3, des:1, esp:2};
+renderChips(); renderGrid(); renderCart();
+}
+</script>
+</body>
+</html>

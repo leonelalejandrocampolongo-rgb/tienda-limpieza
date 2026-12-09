@@ -207,8 +207,8 @@ html{overflow-y:scroll;scrollbar-width:auto;scrollbar-color:#0b3ea8 light-dark(#
 
 <footer class="band" id="contacto"><div class="wrap">
   <div><h3>Limpito</h3><p>Artículos de limpieza para hogar y comercio.</p></div>
-  <div><h3>Horarios</h3><p>Lunes a viernes 9 a 19 h<br>Sábados 9 a 13 h</p></div>
-  <div><h3>Contacto</h3><p>WhatsApp 11 5555-0000<br>Av. Ejemplo 1234</p></div>
+  <div><h3>Horarios</h3><p id="hours"></p></div>
+  <div><h3>Contacto</h3><p id="contact"></p></div>
 </div></footer>
 
 <div class="scrim" id="scrim"></div>
@@ -223,8 +223,21 @@ html{overflow-y:scroll;scrollbar-width:auto;scrollbar-color:#0b3ea8 light-dark(#
 
 <script>
 {
-const WA = '5491155550000'; // número de ejemplo
-const SHIP = 4500, FREE = 60000;
+// ===== DATOS DEL NEGOCIO: cambiá solo esto =====
+const CONFIG = {
+  // WhatsApp que recibe los pedidos: 549 + código de área sin 0 + número sin 15. Ej: '5491123456789'.
+  // Vacío: el botón abre WhatsApp y el cliente elige a quién mandar el pedido (modo demo).
+  whatsapp: '',
+  direccion: 'Av. Ejemplo 1234',
+  horarios: ['Lunes a viernes 9 a 19 h', 'Sábados 9 a 13 h'],
+  costoEnvio: 4500,
+  envioGratisDesde: 60000,
+};
+// ================================================
+const WA = CONFIG.whatsapp.replace(/\D/g, '');
+const SHIP = CONFIG.costoEnvio, FREE = CONFIG.envioGratisDesde;
+const waLink = text => `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
+const waShow = WA.length >= 12 ? `${WA.slice(3,5)} ${WA.slice(5,9)}-${WA.slice(9)}` : 'a confirmar';
 const CATS = ['Todos','Lavandinas','Cocina','Pisos','Ropa','Baño y vidrios','Accesorios'];
 const P = [
   {id:'lav1',n:'Lavandina concentrada',s:'1 litro',c:'Lavandinas',p:1450,f:'bot',col:'#2a9df4',pop:1},
@@ -352,8 +365,8 @@ const renderCart = () => {
     $('#cfoot').innerHTML = `<div class="sum t"><span>Total productos</span><span>${money(t.after)}</span></div>`;
   } else {
     $('#ctitle').textContent = 'Pedido listo';
-    $('#cbody').innerHTML = `<div class="ok"><p>Revisá el resumen y envialo por WhatsApp. Te respondemos para confirmar.</p><pre>${esc(lastMsg)}</pre></div>`;
-    $('#cfoot').innerHTML = `<div class="btns"><a class="go" href="https://wa.me/${WA}?text=${encodeURIComponent(lastMsg)}" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="chip" id="copy">Copiar</button></div><button class="chip" id="newOrder">Empezar otro pedido</button>`;
+    $('#cbody').innerHTML = `<div class="ok"><p>${WA ? 'Revisá el resumen y envialo por WhatsApp. Te respondemos para confirmar.' : 'Revisá el resumen y tocá Enviar por WhatsApp: vas a poder elegir a qué contacto mandarlo.'}</p><pre>${esc(lastMsg)}</pre></div>`;
+    $('#cfoot').innerHTML = `<div class="btns"><a class="go" href="${waLink(lastMsg)}" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="chip" id="copy">Copiar</button></div><button class="chip" id="newOrder">Empezar otro pedido</button>`;
   }
   renderCart.ship = ship;
 };
@@ -393,6 +406,9 @@ document.addEventListener('submit', e => {
   ].filter(l=>l!==null).join('\n');
   step='done'; renderCart();
 });
+$('#hours').innerHTML = CONFIG.horarios.map(esc).join('<br>');
+$('#contact').innerHTML = `WhatsApp ${esc(waShow)}<br>${esc(CONFIG.direccion)}`;
+
 // PWA: service worker e instalación
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

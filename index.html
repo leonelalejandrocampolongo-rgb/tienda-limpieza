@@ -100,6 +100,18 @@ aside.on{transform:none}
 .qty{display:flex;align-items:center;gap:4px;margin-top:4px}
 .qty button{width:36px;height:36px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:700}
 .qty span{min-width:28px;text-align:center;font-variant-numeric:tabular-nums}
+.qty .del{margin-left:6px;color:#d6334a;display:grid;place-items:center;border-color:color-mix(in srgb,#d6334a 35%,transparent)}
+.qty .del:hover{background:color-mix(in srgb,#d6334a 12%,transparent)}
+.qty .del svg{width:20px;height:20px;background:none;padding:0;border-radius:0}
+.ctop{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0 6px}
+.clear{background:transparent;border:0;color:#d6334a;font-weight:600;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;border-radius:10px}
+.clear svg{width:18px;height:18px}
+.ask{background:color-mix(in srgb,#d6334a 10%,var(--bg));border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
+.ask span{flex:1 1 140px;font-weight:600}
+.ask button{min-height:40px;border-radius:10px;padding:0 14px;font-weight:600;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.ask .yes{background:#d6334a;border-color:#d6334a;color:#fff}
+.toast button{flex:none;background:var(--lemon);color:#0b2560;border:0;border-radius:8px;margin-left:12px;padding:6px 12px;font-weight:700;min-height:36px}
+.toast.act{pointer-events:auto}
 .afoot{padding:16px 20px;border-top:1px solid var(--line);display:grid;gap:8px}
 .sum{display:flex;justify-content:space-between}
 .sum.t{font:800 24px "Baloo 2",sans-serif}
@@ -117,7 +129,7 @@ form input,form textarea,form select{border:1.5px solid var(--line);background:v
 .ok pre{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:12px;font-size:14px}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .btns a,.btns button{flex:1;text-align:center;text-decoration:none;border-radius:12px;padding:12px;font-weight:700;min-height:44px;border:0}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0b2560;color:#fff;padding:10px 18px;border-radius:12px;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:#0b2560;color:#fff;padding:10px 16px;border-radius:12px;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s;display:flex;align-items:center;gap:4px;width:max-content;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgb(0 0 0/.3)}
 .toast.on{opacity:1}
 html{overflow-y:scroll;scrollbar-width:auto;scrollbar-color:#0b3ea8 light-dark(#e3eaf8,#0e1f44);scroll-behavior:smooth}
 ::-webkit-scrollbar{width:14px}
@@ -329,17 +341,20 @@ const totals = () => {
   return {items, units, sub, pct, disc, after: sub-disc};
 };
 
-let step = 'cart', lastMsg = '';
+let step = 'cart', lastMsg = '', asking = false;
+const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14M10 11v6M14 11v6"/></svg>';
 const renderCart = () => {
   const t = totals();
   $('#count').textContent = t.units;
   const ship = (deliv) => deliv==='retiro' || t.after>=FREE ? 0 : SHIP;
   if (step === 'cart') {
     $('#ctitle').textContent = 'Tu carrito';
-    $('#cbody').innerHTML = t.items.length ? t.items.map(i => `
+    $('#cbody').innerHTML = t.items.length ? `<div class="ctop">${asking
+        ? `<div class="ask"><span>¿Vaciar todo el carrito?</span><button class="yes" id="clearYes">Sí, vaciar</button><button id="clearNo">Cancelar</button></div>`
+        : `<button class="clear" id="clearAsk">${TRASH}Vaciar carrito</button>`}</div>` + t.items.map(i => `
       <div class="line">${draw(i.f,i.col)}
         <div><div class="n">${esc(i.n)}</div><div class="small">${esc(i.s)} · ${money(i.p)}</div>
-          <div class="qty"><button data-d="-1" data-id="${i.id}" aria-label="Quitar uno">−</button><span>${i.q}</span><button data-d="1" data-id="${i.id}" aria-label="Agregar uno">+</button></div></div>
+          <div class="qty"><button data-d="-1" data-id="${i.id}" aria-label="Quitar uno">−</button><span>${i.q}</span><button data-d="1" data-id="${i.id}" aria-label="Agregar uno">+</button><button class="del" data-del="${i.id}" aria-label="Eliminar ${esc(i.n)} del carrito" title="Eliminar">${TRASH}</button></div></div>
         <b class="price" style="font-size:18px">${money(i.p*i.q)}</b></div>`).join('')
       : `<div class="empty">Tu carrito está vacío.<br>Agregá productos del catálogo.</div>`;
     const left = FREE - t.after;
@@ -371,8 +386,10 @@ const renderCart = () => {
   renderCart.ship = ship;
 };
 
-const toast = m => { const e=$('#toast'); e.textContent=m; e.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('on'),1600); };
-const open = v => { $('#cart').classList.toggle('on',v); $('#scrim').classList.toggle('on',v); $('#cart').setAttribute('aria-hidden',!v); if(!v) { if(step==='form') step='cart'; renderCart(); } };
+let undoCart = null;
+const undoToast = (m, prev) => { undoCart = prev; const e=$('#toast'); e.innerHTML = `${esc(m)}<button id="undo">Deshacer</button>`; e.classList.add('on','act'); clearTimeout(toast.t); toast.t=setTimeout(()=>{e.classList.remove('on','act'); undoCart=null;},5000); };
+const toast = m => { $('#toast').classList.remove('act'); const e=$('#toast'); e.textContent=m; e.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('on'),1600); };
+const open = v => { $('#cart').classList.toggle('on',v); $('#scrim').classList.toggle('on',v); $('#cart').setAttribute('aria-hidden',!v); if(!v) { if(step==='form') step='cart'; asking=false; renderCart(); } };
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button,[data-c]'); if (!b) return;
@@ -382,6 +399,11 @@ document.addEventListener('click', e => {
   else if (b.dataset.d) { const id=b.dataset.id; cart[id]=(cart[id]||0)+ +b.dataset.d; if(cart[id]<=0) delete cart[id]; save(); renderCart(); }
   else if (b.id==='openCart') { step='cart'; renderCart(); open(true); }
   else if (b.id==='closeCart') open(false);
+  else if (b.dataset.del) { const prev={...cart}; const it=P.find(p=>p.id===b.dataset.del); delete cart[b.dataset.del]; save(); renderCart(); undoToast(`Quitaste ${it?it.n:'el producto'}`, prev); }
+  else if (b.id==='clearAsk') { asking=true; renderCart(); }
+  else if (b.id==='clearNo') { asking=false; renderCart(); }
+  else if (b.id==='clearYes') { const prev={...cart}; cart={}; asking=false; save(); renderCart(); undoToast('Vaciaste el carrito', prev); }
+  else if (b.id==='undo') { cart=undoCart||cart; undoCart=null; save(); renderCart(); $('#toast').classList.remove('on','act'); }
   else if (b.id==='toCheckout') { step='form'; renderCart(); }
   else if (b.id==='back') { step='cart'; renderCart(); }
   else if (b.id==='newOrder') { cart={}; save(); step='cart'; renderCart(); open(false); }

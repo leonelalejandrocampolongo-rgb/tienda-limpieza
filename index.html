@@ -143,10 +143,11 @@ const PLATAFORMA = {
   nombre: 'Cerquita',
   barrio: 'Villa Madero',
   proximamente: ['San Justo', 'Ramos Mejía'],
-  comision: 0.08,
+  comision: 0.06,   // comisión sobre ventas del plan Completo (0.06 = 6 %)
   precios: { publicidad: 25000, completo: 15000, banner: 40000, destacado: 15000, promoDia: 3000 },
   lugares: { banner: 3, destacado: 8 },
 };
+const PCT = () => String(Math.round(PLATAFORMA.comision * 1000) / 10).replace('.', ',') + ' %';
 const RUBROS = ['Almacén','Limpieza','Panadería','Verdulería','Ferretería','Mascotas','Belleza'];
 const H = (lv, sab, dom) => ({ lv, sab, dom }); // horarios: listas de [abre, cierra] en horas
 let COMERCIOS = [
@@ -321,7 +322,7 @@ function factura(c, anuncios, comWa) {
     if (a.espacio === 'destacado') it.push(['Destacado en rubro', P.destacado]);
     if (a.espacio === 'promo') it.push([`Promo del día (${a.dias} día${a.dias > 1 ? 's' : ''})`, P.promoDia * a.dias]);
   }
-  if (c.plan === 'completo') it.push(['Comisión 8 % ventas WhatsApp', comWa]);
+  if (c.plan === 'completo') it.push(['Comisión ' + PCT() + ' ventas WhatsApp', comWa]);
   return { it, total: it.reduce((a, [, v]) => a + v, 0) };
 }
 const costoAnuncio = a => a.espacio === 'banner' ? PLATAFORMA.precios.banner : a.espacio === 'destacado' ? PLATAFORMA.precios.destacado : PLATAFORMA.precios.promoDia * a.dias;
@@ -517,7 +518,7 @@ function viewComercios() {
   return `<div class="app">${topHeader(false)}<main>
     <section class="sec"><h1 style="font-size:26px;line-height:1.15">Sumá tu comercio a ${esc(PLATAFORMA.nombre)}</h1><p style="margin:0;color:var(--mut)">Los vecinos de ${esc(PLATAFORMA.barrio)} te encuentran, te escriben por WhatsApp y, con el plan Completo, te compran desde la app. Cada comercio hace sus entregas.</p></section>
     ${plan('Publicidad', money(P.publicidad) + '<span style="font-size:15px;font-weight:600"> /mes</span>', ['Ficha con WhatsApp, llamada y cómo llegar', 'Tus promos en “Promos del barrio”', 'Estadísticas: vistas y clics de vecinos'], `<a class="btn ol" href="${wa}" target="_blank" rel="noopener">Quiero este plan</a>`)}
-    ${plan('Completo', money(P.completo) + '<span style="font-size:15px;font-weight:600"> /mes + 8 % de las ventas</span>', ['Todo lo del plan Publicidad', 'Tienda online con carrito y descuentos por cantidad', 'Pedidos por WhatsApp y cobro con Mercado Pago (próximamente)', 'Panel de pedidos y reporte de ventas'], `<a class="btn go" href="${wa}" target="_blank" rel="noopener">Quiero vender online</a>`, true)}
+    ${plan('Completo', money(P.completo) + '<span style="font-size:15px;font-weight:600"> /mes + ' + PCT() + ' de las ventas</span>', ['Todo lo del plan Publicidad', 'Tienda online con carrito y descuentos por cantidad', 'Pedidos por WhatsApp y cobro con Mercado Pago (próximamente)', 'Panel de pedidos y reporte de ventas'], `<a class="btn go" href="${wa}" target="_blank" rel="noopener">Quiero vender online</a>`, true)}
     <section class="card" style="padding:18px;display:flex;flex-direction:column;gap:8px"><h2 style="font-size:18px">Espacios publicitarios extra</h2>
       ${[['Banner del barrio (inicio)', money(P.banner) + '/mes'], ['Destacado en tu rubro', money(P.destacado) + '/mes'], ['Promo del día', money(P.promoDia) + '/día']].map(([a, b]) => `<div class="row sp" style="font-size:15px"><span>${a}</span><b>${b}</b></div>`).join('')}</section>
     ${REAL ? `<section class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:18px">¿Ya sos comercio adherido?</h2><p class="note" style="margin:0">Entrá con tu usuario para ver tus pedidos, tus anuncios y tu factura.</p><a class="btn" style="align-self:flex-start" href="#/ingresar">Ingresar a mi panel</a></section>`
@@ -585,20 +586,20 @@ function viewPanel() {
   <div class="pw">
     ${REAL ? '' : '<div class="demo">Demo: datos de ejemplo. Los pedidos que hagas desde este celular aparecen acá; todavía no se comparten entre dispositivos.</div>'}
     <div class="row sp" style="flex-wrap:wrap;gap:12px;align-items:flex-end"><div><h1 style="font-size:28px;font-weight:800">Hola, ${esc(c.nombre)}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">${esc(PLATAFORMA.barrio)} · ${esc(nombreMes)}</p></div>
-      <div class="card row" style="padding:10px 14px;gap:10px"><span class="sub">Tu plan</span><span class="tag ${comp ? 'ok' : 'ad'}" style="font-size:14px">${comp ? 'Completo' : 'Publicidad'}</span><b style="font-size:14px">${comp ? money(PLATAFORMA.precios.completo) + '/mes + 8 %' : money(PLATAFORMA.precios.publicidad) + '/mes'}</b></div></div>
+      <div class="card row" style="padding:10px 14px;gap:10px"><span class="sub">Tu plan</span><span class="tag ${comp ? 'ok' : 'ad'}" style="font-size:14px">${comp ? 'Completo' : 'Publicidad'}</span><b style="font-size:14px">${comp ? money(PLATAFORMA.precios.completo) + '/mes + ' + PCT() : money(PLATAFORMA.precios.publicidad) + '/mes'}</b></div></div>
     <div class="kpis">${k('Vistas de tu ficha', Number(m.stats.vistas || 0).toLocaleString('es-AR'))}${k('Clics a WhatsApp', m.stats.wa || 0)}${k('Cómo llegar', m.stats.llegar || 0)}${comp ? k('Pedidos del mes', v.ps.length, v.ent.length + ' entregados') : k('Llamadas', m.stats.llamadas || 0)}</div>
     ${comp ? `<section class="card box"><div class="row sp" style="flex-wrap:wrap"><h2>Pedidos del mes</h2><span class="sub">${v.ps.length} pedidos · ${v.cancel} cancelado${v.cancel === 1 ? '' : 's'} (no pagan comisión)</span></div>
-      ${v.ps.length ? `<div class="tw"><table class="t" style="min-width:820px"><thead><tr><th>Pedido</th><th>Fecha</th><th>Cliente</th><th>Cobro</th><th class="r">Total</th><th class="r">Comisión 8 %</th><th>Estado</th><th></th></tr></thead><tbody>
+      ${v.ps.length ? `<div class="tw"><table class="t" style="min-width:820px"><thead><tr><th>Pedido</th><th>Fecha</th><th>Cliente</th><th>Cobro</th><th class="r">Total</th><th class="r">Comisión ${PCT()}</th><th>Estado</th><th></th></tr></thead><tbody>
       ${v.ps.map(p => `<tr><th style="font-weight:700">#${esc(p.id)}${detalle(p)}</th><td>${new Date(p.fecha).toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit' })}</td><td>${cliente(p)}</td><td>${p.canal === 'mp' ? 'Mercado Pago' : 'WhatsApp' + (p.pago ? '<div class="sub">' + esc(p.pago) + '</div>' : '')}</td><td class="r">${money(p.total)}</td><td class="r">${p.estado === 'entregado' ? money(p.total * PLATAFORMA.comision) : '$0'}</td>
         <td><span class="tag ${p.estado === 'entregado' ? 'ok' : p.estado === 'cancelado' ? 'red' : 'ad'}">${esc(p.estado[0].toUpperCase() + p.estado.slice(1))}</span></td>
         <td style="white-space:nowrap">${next[p.estado] ? `<button class="btn sm ol" data-a="estado" data-v="${esc(p.id)}" data-e="${next[p.estado]}">Marcar ${next[p.estado]}</button> <button class="btn sm ol" style="color:#991B1B" data-a="estado" data-v="${esc(p.id)}" data-e="cancelado" aria-label="Cancelar pedido ${esc(p.id)}">Cancelar</button>` : ''}</td></tr>`).join('')}
       </tbody></table></div><p class="note" style="margin:0">Un pedido entregado o cancelado ya no se puede cambiar desde acá; cada cambio queda registrado.</p>` : '<p class="note" style="margin:0">Todavía no hay pedidos este mes.</p>'}</section>
-      <section class="card box"><h2>Ventas por la app y comisión 8 %</h2><div class="tw"><table class="t" style="min-width:520px;font-size:15px"><thead><tr><th>Forma de cobro</th><th class="r">Ventas entregadas</th><th class="r">Comisión 8 %</th><th>Cómo se paga</th></tr></thead><tbody>
+      <section class="card box"><h2>Ventas por la app y comisión ${PCT()}</h2><div class="tw"><table class="t" style="min-width:520px;font-size:15px"><thead><tr><th>Forma de cobro</th><th class="r">Ventas entregadas</th><th class="r">Comisión ${PCT()}</th><th>Cómo se paga</th></tr></thead><tbody>
         <tr><th>Mercado Pago (online)</th><td class="r">${money(v.mp)}</td><td class="r">${money(v.comMp)}</td><td style="color:var(--go2);font-weight:600">Retenida en cada cobro</td></tr>
         <tr><th>WhatsApp (efectivo / transf.)</th><td class="r">${money(v.wa)}</td><td class="r">${money(v.comWa)}</td><td style="color:var(--ad);font-weight:600">En la factura del mes</td></tr></tbody>
         <tfoot><tr><th>Total</th><td class="r">${money(v.total)}</td><td class="r">${money(v.com)}</td><td></td></tr></tfoot></table></div>
         <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm ol" data-a="csv">${ic('dl', 18)}Descargar Excel (CSV)</button><button class="btn sm ol" data-a="print">Imprimir resumen</button></div></section>`
-    : `<section class="card box" style="background:#ECFDF5;border-color:#A7F3D0"><h2 style="color:#065F46">Vendé online desde ${esc(PLATAFORMA.nombre)}</h2><p style="margin:0;color:#065F46">${m.stats.wa || 0} vecinos te escribieron por WhatsApp este mes. Con el plan Completo pueden comprarte directo. Abono ${money(PLATAFORMA.precios.completo)}/mes + 8 % de lo que vendas.</p><a class="btn go" style="align-self:flex-start" href="#/comercios">Ver plan Completo</a></section>`}
+    : `<section class="card box" style="background:#ECFDF5;border-color:#A7F3D0"><h2 style="color:#065F46">Vendé online desde ${esc(PLATAFORMA.nombre)}</h2><p style="margin:0;color:#065F46">${m.stats.wa || 0} vecinos te escribieron por WhatsApp este mes. Con el plan Completo pueden comprarte directo. Abono ${money(PLATAFORMA.precios.completo)}/mes + ${PCT()} de lo que vendas.</p><a class="btn go" style="align-self:flex-start" href="#/comercios">Ver plan Completo</a></section>`}
     ${m.productos && comp ? `<section class="card box"><h2>Mis productos y precios</h2><p class="note" style="margin:0">Los cambios se guardan solos y los vecinos los ven al momento. Desactivá un producto si no tenés stock.</p>
       <div class="tw"><table class="t" style="min-width:560px"><thead><tr><th>Producto</th><th>Presentación</th><th class="r">Precio</th><th>A la venta</th></tr></thead><tbody>
       ${m.productos.map(p => `<tr><th>${esc(p.n)}</th><td>${esc(p.s)}</td><td class="r"><label class="row" style="justify-content:flex-end;gap:4px">$<input data-a="precio" data-v="${esc(p.id)}" type="number" min="0" step="1" value="${Number(p.p)}" aria-label="Precio de ${esc(p.n)}" style="width:110px;height:40px;border:1px solid var(--line2);border-radius:10px;padding:0 8px;text-align:right"></label></td><td><label class="row" style="gap:8px"><input data-a="activo" data-v="${esc(p.id)}" type="checkbox" ${p.activo ? 'checked' : ''} style="width:22px;height:22px">${p.activo ? 'Sí' : 'Pausado'}</label></td></tr>`).join('')}
@@ -633,7 +634,7 @@ function viewAdmin() {
   const ing = [['Planes Publicidad (' + pub.length + ' × ' + money(P.publicidad) + ')', pub.length * P.publicidad, '#C2410C'],
     ['Espacios publicitarios', ads.reduce((a, x) => a + costoAnuncio(x), 0), '#FB923C'],
     ['Abonos Completo (' + comp.length + ' × ' + money(P.completo) + ')', comp.length * P.completo, '#0F766E'],
-    ['Comisión 8 % ventas WhatsApp', rows.reduce((a, r) => a + r.r.comWa, 0), '#5EEAD4']];
+    ['Comisión ' + PCT() + ' ventas WhatsApp', rows.reduce((a, r) => a + r.r.comWa, 0), '#5EEAD4']];
   const retenido = rows.reduce((a, r) => a + r.r.comMp, 0);
   const mk = REAL ? ui.mes : mesKey(new Date()), [yy, mm] = mk.split('-').map(Number), diasMes = new Date(yy, mm, 0).getDate();
   const slots = [['Banner del barrio', money(P.banner) + '/mes', ads.filter(a => a.espacio === 'banner').length, PLATAFORMA.lugares.banner, 'lugares en el inicio'],
@@ -723,7 +724,7 @@ function viewAdminComercio(id) {
       <div class="grid" style="gap:12px">
         ${inp('nombre', 'Nombre', c.nombre, 'required maxlength="60"')}
         <label class="f">Rubro<select name="rubro">${[...new Set([...RUBROS, c.rubro])].map(r => `<option ${r === c.rubro ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
-        <label class="f">Plan<select name="plan"><option value="publicidad" ${c.plan === 'publicidad' ? 'selected' : ''}>Publicidad (${money(PLATAFORMA.precios.publicidad)}/mes)</option><option value="completo" ${c.plan === 'completo' ? 'selected' : ''}>Completo (${money(PLATAFORMA.precios.completo)}/mes + 8 %)</option></select></label>
+        <label class="f">Plan<select name="plan"><option value="publicidad" ${c.plan === 'publicidad' ? 'selected' : ''}>Publicidad (${money(PLATAFORMA.precios.publicidad)}/mes)</option><option value="completo" ${c.plan === 'completo' ? 'selected' : ''}>Completo (${money(PLATAFORMA.precios.completo)}/mes + ${PCT()})</option></select></label>
         ${inp('whatsapp', 'WhatsApp (549 + área sin 0 + número sin 15)', c.whatsapp, 'inputmode="numeric" pattern="[0-9]{10,15}" placeholder="5491123456789"')}
         ${inp('direccion', 'Dirección', c.direccion, 'maxlength="120"')}
         ${inp('dist', 'Distancia que se muestra', c.dist, 'placeholder="400 m" maxlength="20"')}
@@ -1081,7 +1082,7 @@ document.addEventListener('click', async e => {
 });
 function csv() {
   const m = REAL ? datos.v : null, c = REAL ? m.c : (byId(ui.verComo) || COMERCIOS[0]), v = resumen(REAL ? m.ps : pedidosDe(c.id));
-  const rows = [['Pedido', 'Fecha', 'Cliente', 'Cobro', 'Estado', 'Total', 'Comision 8%']];
+  const rows = [['Pedido', 'Fecha', 'Cliente', 'Cobro', 'Estado', 'Total', 'Comision ' + PCT()]];
   v.ps.forEach(p => rows.push([p.id, new Date(p.fecha).toLocaleDateString('es-AR'), p.cliente, p.canal === 'mp' ? 'Mercado Pago' : 'WhatsApp', p.estado, Math.round(p.total), p.estado === 'entregado' ? Math.round(p.total * PLATAFORMA.comision) : 0]));
   const blob = new Blob(['﻿' + rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\n')], { type:'text/csv' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ventas-${c.id}-${REAL ? ui.mes : MES.nombre + '-' + MES.y}.csv`; a.click();

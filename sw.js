@@ -1,6 +1,6 @@
 // Service worker de Cerquita: la app abre aunque no haya internet.
 // Cambiá VERSION cada vez que publiques cambios para que los clientes reciban la versión nueva.
-const VERSION = 'cerquita-v4';
+const VERSION = 'cerquita-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

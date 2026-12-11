@@ -272,7 +272,7 @@ const horarioTxt = r => r.length ? r.map(([a,b]) => `${String(a).replace('.5',':
 // Con url y anonKey vacíos la app funciona en modo demo (todo queda guardado en este dispositivo).
 // Con los datos de tu proyecto (Supabase → Project Settings → API) usa la base de datos real y el inicio de sesión.
 // La clave "anon public" está hecha para ir acá. NUNCA pongas la clave "service_role".
-const SUPABASE = { url: '', anonKey: '', funcion: 'rapid-handler' };  // funcion: nombre interno (slug) de la función que crea usuarios
+const SUPABASE = { url: 'https://dgbxunwihxizpgplkczp.supabase.co', anonKey: 'sb_publishable_guid_BChTPDIDXiRZT-OTQ_fGJenWMG', funcion: 'rapid-handler' };  // funcion: nombre interno (slug) de la función que crea usuarios
 const REAL = !!(SUPABASE.url && SUPABASE.anonKey);
 let sb = null, sesion = null, perfil = null, cargando = REAL, errorCarga = false;
 
@@ -551,7 +551,7 @@ function viewClave() {
     <button class="btn" type="submit">Guardar</button></form></div></div>`;
 }
 function guard(soloAdmin) {
-  if (!sb) return panelMsg('Cargando', 'Cargando…');
+  if (!sb) return errorCarga ? panelMsg('Sin conexión', 'No pudimos conectarnos. Revisá tu internet y volvé a abrir la app.', '<button class="btn" onclick="location.reload()">Reintentar</button>') : panelMsg('Cargando', 'Cargando…');
   if (!sesion) return viewLogin();
   if (!perfil) return panelMsg('Cargando', 'Cargando tu usuario…');
   if (soloAdmin && perfil.rol !== 'admin') return panelMsg('Sin permiso', 'Esta sección es solo para la administración de la plataforma.', '<a class="btn" href="#/panel">Ir a mi panel</a>');

@@ -149,7 +149,7 @@ const PLATAFORMA = {
 };
 const RUBROS = ['Almacén','Limpieza','Panadería','Verdulería','Ferretería','Mascotas','Belleza'];
 const H = (lv, sab, dom) => ({ lv, sab, dom }); // horarios: listas de [abre, cierra] en horas
-const COMERCIOS = [
+let COMERCIOS = [
   { id:'limpito', nombre:'Limpito', rubro:'Limpieza', plan:'completo', color:'#0284C7', dist:'400 m', destacado:true,
     desc:'Bidones de 5 L, sueltos y combos. Entrega el mismo día en el barrio.', whatsapp:'', direccion:'Av. Ejemplo 1234',
     horas:H([[9,19]],[[9,13]],[]), envio:{ costo:1500, gratisDesde:30000, demora:'1 a 3 h' },
@@ -267,8 +267,22 @@ function estado(c, d = new Date()) {
 }
 const horarioTxt = r => r.length ? r.map(([a,b]) => `${String(a).replace('.5',':30')} a ${String(b).replace('.5',':30')} h`).join(' · ') : 'Cerrado';
 
-// ---------- Pedidos (demo: guardados en este dispositivo) ----------
+// ---------- Conexión a Supabase ----------
+// Con url y anonKey vacíos la app funciona en modo demo (todo queda guardado en este dispositivo).
+// Con los datos de tu proyecto (Supabase → Project Settings → API) usa la base de datos real y el inicio de sesión.
+// La clave "anon public" está hecha para ir acá. NUNCA pongas la clave "service_role".
+const SUPABASE = { url: '', anonKey: '' };
+const REAL = !!(SUPABASE.url && SUPABASE.anonKey);
+let sb = null, sesion = null, perfil = null, cargando = REAL, errorCarga = false;
+
+// ---------- Meses ----------
 const MES = (() => { const d = new Date(); return { y:d.getFullYear(), m:d.getMonth(), hoy:d.getDate(), nombre:d.toLocaleDateString('es-AR',{month:'long'}) }; })();
+const mesKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+const mesNombre = k => { const [y, m] = k.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('es-AR', { month:'long', year:'numeric' }); };
+const mesRango = k => { const [y, m] = k.split('-').map(Number); return [new Date(y, m - 1, 1).toISOString(), new Date(y, m, 1).toISOString()]; };
+const ultimosMeses = () => [0, 1, 2, 3].map(i => mesKey(new Date(MES.y, MES.m - i, 1)));
+
+// ---------- Pedidos de ejemplo (modo demo) ----------
 function rnd(seed) { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
 function demoPedidos(c) {
   if (c.plan !== 'completo') return [];
@@ -281,33 +295,91 @@ function demoPedidos(c) {
     const dia = Math.max(1, Math.round(MES.hoy * (i + 1) / n));
     const est = i === n - 1 ? 'pendiente' : i === n - 2 ? 'en camino' : i === 3 ? 'cancelado' : 'entregado';
     out.push({ id:'CQ-' + (1000 + i * 7 + c.id.length), comercio:c.id, fecha:new Date(MES.y, MES.m, dia, 10 + Math.floor(r()*8)).toISOString(),
-      cliente:nombres[Math.floor(r()*nombres.length)], items, total:t.total, canal: r() < .55 ? 'mp' : 'wa', pago: 'Efectivo', estado:est, demo:true });
+      cliente:nombres[Math.floor(r()*nombres.length)], items, total:t.total, canal: r() < .55 ? 'mp' : 'wa', pago:'Efectivo', estado:est, demo:true });
   }
   return out;
 }
 const estados = () => store.get('estados', {});
 function pedidosDe(cid) {
   const c = byId(cid), st = estados();
-  const all = demoPedidos(c).concat(store.get('pedidos', []).filter(p => p.comercio === cid));
+  const all = demoPedidos(c).concat(store.get('pedidos', []).filter(p => p.comercio === cid && !p.real));
   return all.map(p => ({ ...p, estado: st[p.id] || p.estado })).filter(p => { const d = new Date(p.fecha); return d.getMonth() === MES.m && d.getFullYear() === MES.y; })
     .sort((a, b) => b.fecha.localeCompare(a.fecha));
 }
-function resumenVentas(cid) {
-  const ps = pedidosDe(cid), ent = ps.filter(p => p.estado === 'entregado');
-  const mp = ent.filter(p => p.canal === 'mp').reduce((a, p) => a + p.total, 0), wa = ent.filter(p => p.canal === 'wa').reduce((a, p) => a + p.total, 0);
-  const k = PLATAFORMA.comision;
+const sumT = a => a.reduce((s, p) => s + Number(p.total), 0);
+function resumen(ps) {
+  const ent = ps.filter(p => p.estado === 'entregado'), k = PLATAFORMA.comision;
+  const mp = sumT(ent.filter(p => p.canal === 'mp')), wa = sumT(ent.filter(p => p.canal === 'wa'));
   return { ps, ent, mp, wa, total: mp + wa, comMp: mp * k, comWa: wa * k, com: (mp + wa) * k, cancel: ps.filter(p => p.estado === 'cancelado').length };
 }
-function factura(c) {
+function factura(c, anuncios, comWa) {
   const P = PLATAFORMA.precios, it = [];
   it.push([c.plan === 'completo' ? 'Abono plan Completo' : 'Plan Publicidad', c.plan === 'completo' ? P.completo : P.publicidad]);
-  for (const a of c.anuncios) {
+  for (const a of anuncios) {
     if (a.espacio === 'banner') it.push(['Banner del barrio', P.banner]);
     if (a.espacio === 'destacado') it.push(['Destacado en rubro', P.destacado]);
     if (a.espacio === 'promo') it.push([`Promo del día (${a.dias} día${a.dias > 1 ? 's' : ''})`, P.promoDia * a.dias]);
   }
-  if (c.plan === 'completo') it.push(['Comisión 8 % ventas WhatsApp', resumenVentas(c.id).comWa]);
+  if (c.plan === 'completo') it.push(['Comisión 8 % ventas WhatsApp', comWa]);
   return { it, total: it.reduce((a, [, v]) => a + v, 0) };
+}
+const costoAnuncio = a => a.espacio === 'banner' ? PLATAFORMA.precios.banner : a.espacio === 'destacado' ? PLATAFORMA.precios.destacado : PLATAFORMA.precios.promoDia * a.dias;
+
+// ---------- Datos reales (Supabase) ----------
+function fromDb(c, ps) {
+  return { id:c.id, nombre:c.nombre, rubro:c.rubro, plan:c.plan, color:c.color, dist:c.dist, destacado:c.destacado, desc:c.descripcion,
+    whatsapp:c.whatsapp, direccion:c.direccion, horas:c.horas || { lv:[], sab:[], dom:[] }, envio:c.envio, promos:c.promos || [], banner:c.banner,
+    stats:c.stats || {}, activo:c.activo, anuncios:[],
+    productos:(ps || []).map(p => ({ id:p.id, n:p.n, s:p.s, c:p.c, p:Number(p.p), f:p.f, col:p.col, min:p.min, off:p.off == null ? null : Number(p.off) })) };
+}
+async function cargarCatalogo() {
+  const [a, b] = await Promise.all([sb.from('comercios').select('*').eq('activo', true).order('orden'), sb.from('productos').select('*').eq('activo', true).order('orden')]);
+  cargando = false;
+  if (a.error || b.error) { errorCarga = true; render(); return; }
+  COMERCIOS = a.data.map(c => fromDb(c, b.data.filter(p => p.comercio_id === c.id)));
+  errorCarga = false; store.set('catalogo', COMERCIOS); render();
+}
+async function cargarPerfil() {
+  if (!sesion) { perfil = null; return; }
+  const { data } = await sb.from('perfiles').select('*').eq('id', sesion.user.id).maybeSingle();
+  perfil = data || { rol:'comercio', comercio_id:null, email:sesion.user.email };
+}
+function contar(cid, tipo) { if (REAL && sb) sb.rpc('contar', { p_comercio:cid, p_tipo:tipo }).then(() => {}, () => {}); }
+let datos = { key:null };
+function obtener(key, loader) {
+  if (datos.key === key) return datos;
+  datos = { key, cargando:true };
+  loader().then(v => { if (datos.key === key) { datos = { key, v }; render(); } }, e => { if (datos.key === key) { datos = { key, err: e.message || String(e) }; render(); } });
+  return datos;
+}
+const recargar = () => { datos = { key:null }; render(); };
+async function cargarPanel(cid, mes) {
+  const [a, b] = mesRango(mes);
+  const q = await Promise.all([
+    sb.from('comercios').select('*').eq('id', cid).single(),
+    sb.from('pedidos').select('*').eq('comercio_id', cid).gte('fecha', a).lt('fecha', b).order('fecha', { ascending:false }),
+    sb.from('anuncios').select('*').eq('comercio_id', cid).eq('mes', mes),
+    sb.from('metricas').select('*').eq('comercio_id', cid).eq('mes', mes),
+    sb.from('cobros').select('*').eq('comercio_id', cid).eq('mes', mes),
+    sb.from('productos').select('*').eq('comercio_id', cid).order('orden'),
+  ]);
+  const bad = q.find(r => r.error); if (bad) throw bad.error;
+  const [c, ps, an, me, co, pr] = q.map(r => r.data);
+  const stats = { vistas:0, wa:0, llegar:0, llamadas:0 }; me.forEach(x => stats[x.tipo] = x.n);
+  return { c: fromDb(c, []), ps: ps.map(p => ({ ...p, total:Number(p.total) })), anuncios:an, stats, cobrado: !!(co[0] && co[0].cobrado), productos:pr };
+}
+async function cargarAdmin(mes) {
+  const [a, b] = mesRango(mes);
+  const q = await Promise.all([
+    sb.from('comercios').select('*').order('orden'),
+    sb.from('pedidos').select('id,comercio_id,total,estado,canal,fecha').gte('fecha', a).lt('fecha', b),
+    sb.from('anuncios').select('*').eq('mes', mes),
+    sb.from('cobros').select('*').eq('mes', mes),
+    sb.from('perfiles').select('*').order('email'),
+  ]);
+  const bad = q.find(r => r.error); if (bad) throw bad.error;
+  const [cs, ps, an, co, pf] = q.map(r => r.data);
+  return { comercios: cs.map(c => fromDb(c, [])), ps: ps.map(p => ({ ...p, total:Number(p.total) })), anuncios:an, cobros:co, perfiles:pf };
 }
 
 // ---------- Carrito (uno por comercio) ----------
@@ -326,7 +398,7 @@ function calc(c, items, entrega) {
 }
 
 // ---------- Vistas ----------
-let ui = { rubro:'Todos', q:'', cat:{}, entrega:'envio', paso:'carrito', verComo:'limpito', filtroCobro:'Todos', pago:'Efectivo' };
+let ui = { mes: mesKey(new Date()), rubro:'Todos', q:'', cat:{}, entrega:'envio', paso:'carrito', verComo:'limpito', filtroCobro:'Todos', pago:'Efectivo' };
 const root = $('#root');
 function go(h) { if (location.hash === h) render(); else location.hash = h; }
 addEventListener('hashchange', () => { closeSheet(); render(); scrollTo(0, 0); });
@@ -373,7 +445,7 @@ function viewHome() {
     <section class="sec"><h2>Rubros</h2><div class="hs">${['Todos', ...RUBROS].map(r => `<button class="chip ${ui.rubro === r ? 'on' : ''}" data-a="rubro" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div></section>
     ${!q && ui.rubro === 'Todos' ? `<section class="sec"><div class="row sp"><h2>Promos del barrio</h2><a href="#/promos" class="sub" style="font-weight:600;color:var(--brand)">Ver todas</a></div><div class="hs">${allPromos().slice(0, 6).map(promoCard).join('')}</div></section>` : ''}
     <section class="sec"><div class="row sp"><h2>${ui.rubro === 'Todos' ? 'Comercios en ' + esc(PLATAFORMA.barrio) : esc(ui.rubro)}</h2><span class="sub">${list.length} comercio${list.length === 1 ? '' : 's'}</span></div>
-      ${list.map(shopCard).join('') || `<p class="card note" style="padding:20px;text-align:center;margin:0">No encontramos comercios con “${esc(ui.q)}”.</p>`}
+      ${list.map(shopCard).join('') || `<p class="card note" style="padding:20px;text-align:center;margin:0">${cargando ? 'Cargando comercios…' : errorCarga ? 'No pudimos cargar los comercios. Revisá tu conexión y volvé a abrir la app.' : `No encontramos comercios con “${esc(ui.q)}”.`}</p>`}
     </section>
     <a href="#/comercios" class="cta"><span style="font-size:13px;font-weight:600;color:#99F6E4">¿Tenés un comercio en el barrio?</span><span style="font-size:20px;font-weight:800;line-height:1.2">Aparecé en ${esc(PLATAFORMA.nombre)} y llegá a tus vecinos</span><span style="font-size:14px;color:#CCFBF1">Publicidad desde ${money(PLATAFORMA.precios.publicidad)}/mes · o vendé online con el plan Completo.</span><span class="btn" style="align-self:flex-start;margin-top:8px;background:#FDE68A;color:var(--brand2)">Sumar mi comercio</span></a>
   </main>${bottomNav('home')}</div>`;
@@ -393,7 +465,7 @@ function viewShop(c) {
       <div class="row" style="gap:12px"><div class="av" style="width:60px;height:60px;background:${c.color}">${esc(c.nombre[0])}</div><div><h1 style="font-size:22px;font-weight:800">${esc(c.nombre)}</h1><span class="sub" style="font-size:14px">${esc(c.rubro)} · a ${esc(c.dist)}</span></div></div>
       <div class="facts"><span class="tag ${e.abierto ? 'ok' : 'red'}">${esc(e.txt)}</span>${c.plan === 'completo' ? '<span class="tag ok">Compra online</span>' : ''}</div>
       <p style="margin:2px 0 0;color:#44403C;font-size:15px">${esc(c.desc)}</p></section>
-    <section class="acts"><a class="act wa" href="${wa}" target="_blank" rel="noopener" data-stat="wa">${ic('wa', 24)}WhatsApp</a><a class="act" href="${c.whatsapp ? 'tel:+' + esc(c.whatsapp) : '#'}" data-a="${c.whatsapp ? '' : 'nophone'}">${ic('phone', 24)}Llamar</a><a class="act" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.direccion + ', ' + PLATAFORMA.barrio)}">${ic('nav', 24)}Cómo llegar</a></section>`;
+    <section class="acts"><a class="act wa" href="${wa}" target="_blank" rel="noopener" data-stat="wa">${ic('wa', 24)}WhatsApp</a><a class="act" href="${c.whatsapp ? 'tel:+' + esc(c.whatsapp) : '#'}" data-a="${c.whatsapp ? '' : 'nophone'}" data-stat="llamadas">${ic('phone', 24)}Llamar</a><a class="act" data-stat="llegar" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.direccion + ', ' + PLATAFORMA.barrio)}">${ic('nav', 24)}Cómo llegar</a></section>`;
   const promos = c.promos.length ? `<section class="sec"><h2>Promos vigentes</h2>${c.promos.map(p => `<div class="card row" style="padding:14px;gap:12px;border-color:#FED7AA"><span class="av" style="width:52px;height:52px;font-size:15px;background:var(--adbg);color:var(--ad)">${esc(p.badge)}</span><span><b style="display:block">${esc(p.titulo)}</b><span class="sub">${esc(p.cuando)}</span></span></div>`).join('')}</section>` : '';
   const horas = `<section class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px"><h2 style="font-size:18px">Horarios y dirección</h2>
       ${[['Lunes a viernes', c.horas.lv], ['Sábados', c.horas.sab], ['Domingos', c.horas.dom]].map(([d, r]) => `<div class="row sp" style="font-size:15px"><span style="color:var(--mut)">${d}</span><b style="font-weight:600">${horarioTxt(r)}</b></div>`).join('')}
@@ -447,82 +519,149 @@ function viewComercios() {
     ${plan('Completo', money(P.completo) + '<span style="font-size:15px;font-weight:600"> /mes + 8 % de las ventas</span>', ['Todo lo del plan Publicidad', 'Tienda online con carrito y descuentos por cantidad', 'Pedidos por WhatsApp y cobro con Mercado Pago (próximamente)', 'Panel de pedidos y reporte de ventas'], `<a class="btn go" href="${wa}" target="_blank" rel="noopener">Quiero vender online</a>`, true)}
     <section class="card" style="padding:18px;display:flex;flex-direction:column;gap:8px"><h2 style="font-size:18px">Espacios publicitarios extra</h2>
       ${[['Banner del barrio (inicio)', money(P.banner) + '/mes'], ['Destacado en tu rubro', money(P.destacado) + '/mes'], ['Promo del día', money(P.promoDia) + '/día']].map(([a, b]) => `<div class="row sp" style="font-size:15px"><span>${a}</span><b>${b}</b></div>`).join('')}</section>
-    <section class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:18px">Paneles (demo)</h2><p class="note" style="margin:0">Así se ven los paneles de cada comercio y de la plataforma. Los datos son de ejemplo y quedan guardados solo en este dispositivo.</p>
-      <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" href="#/panel">Panel del comercio</a><a class="btn sm ol" href="#/admin">Panel de la plataforma</a></div></section>
+    ${REAL ? `<section class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:18px">¿Ya sos comercio adherido?</h2><p class="note" style="margin:0">Entrá con tu usuario para ver tus pedidos, tus anuncios y tu factura.</p><a class="btn" style="align-self:flex-start" href="#/ingresar">Ingresar a mi panel</a></section>`
+    : `<section class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:18px">Paneles (demo)</h2><p class="note" style="margin:0">Así se ven los paneles de cada comercio y de la plataforma. Los datos son de ejemplo y quedan guardados solo en este dispositivo.</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" href="#/panel">Panel del comercio</a><a class="btn sm ol" href="#/admin">Panel de la plataforma</a></div></section>`}
   </main>${bottomNav('mas')}</div>`;
 }
 
+// ---------- Ingreso (comercios y administración) ----------
+function panelTop(t, right) {
+  const salir = REAL && sesion ? `<button class="btn sm" style="background:#fff;color:var(--ink)" data-a="logout">Salir</button>` : `<a href="${REAL ? '#/' : '#/comercios'}" class="btn sm" style="background:#fff;color:var(--ink)">${REAL ? 'Volver' : 'Salir'}</a>`;
+  return `<header class="ptop"><a href="#/" class="logo">${ic('pin', 26, 'stroke="#FDE68A" stroke-width="2.2"')}${esc(PLATAFORMA.nombre)}<span class="tag" style="background:#FDE68A;color:var(--ink);margin-left:6px">${t}</span></a><div class="row" style="gap:10px;flex-wrap:wrap">${right || ''}${REAL && sesion ? `<span style="font-size:13px;color:#D6D3D1">${esc(sesion.user.email)}</span>` : ''}${salir}</div></header>`;
+}
+const panelMsg = (t, msg, extra = '') => `<div>${panelTop(t)}<div class="pw" style="max-width:560px"><div class="card box" style="text-align:center;align-items:center"><p style="margin:0;font-size:16px">${msg}</p>${extra}</div></div></div>`;
+function viewLogin() {
+  if (!REAL) return panelMsg('Ingresar', 'La app está en modo demo: los paneles se abren sin usuario.', '<div class="row" style="gap:8px"><a class="btn sm" href="#/panel">Panel del comercio</a><a class="btn sm ol" href="#/admin">Panel de la plataforma</a></div>');
+  if (sesion && perfil) return panelMsg('Ingresar', `Ya ingresaste como ${esc(sesion.user.email)}.`, `<a class="btn" href="${perfil.rol === 'admin' ? '#/admin' : '#/panel'}">Ir a mi panel</a>`);
+  return `<div>${panelTop('Ingresar')}<div class="pw" style="max-width:440px"><form id="flogin" class="card box">
+    <h1 style="font-size:24px">Ingresá a tu panel</h1><p class="note" style="margin:0">Para comercios adheridos y administración de ${esc(PLATAFORMA.nombre)}.</p>
+    <label class="f">Email<input name="email" type="email" required autocomplete="username"></label>
+    <label class="f">Contraseña<input name="clave" type="password" required autocomplete="current-password" minlength="6"></label>
+    <button class="btn" type="submit">Ingresar</button>
+    <button class="btn ol sm" type="button" data-a="olvide">Olvidé mi contraseña</button>
+    <p class="note" style="margin:0">¿Tenés un comercio y todavía no tenés usuario? <a href="#/comercios" style="color:var(--brand);font-weight:600">Mirá los planes</a>.</p>
+  </form></div></div>`;
+}
+function viewClave() {
+  if (!REAL || !sesion) return viewLogin();
+  return `<div>${panelTop('Nueva contraseña')}<div class="pw" style="max-width:440px"><form id="fclave" class="card box"><h1 style="font-size:24px">Elegí tu nueva contraseña</h1>
+    <label class="f">Nueva contraseña<input name="clave" type="password" required minlength="8" autocomplete="new-password"></label>
+    <button class="btn" type="submit">Guardar</button></form></div></div>`;
+}
+function guard(soloAdmin) {
+  if (!sb) return panelMsg('Cargando', 'Cargando…');
+  if (!sesion) return viewLogin();
+  if (!perfil) return panelMsg('Cargando', 'Cargando tu usuario…');
+  if (soloAdmin && perfil.rol !== 'admin') return panelMsg('Sin permiso', 'Esta sección es solo para la administración de la plataforma.', '<a class="btn" href="#/panel">Ir a mi panel</a>');
+  return null;
+}
+const estadoCarga = (t, d) => d.err ? panelMsg(t, 'No se pudieron cargar los datos: ' + esc(d.err), '<button class="btn" data-a="reintentar">Reintentar</button>') : panelMsg(t, 'Cargando datos…');
+const selMes = () => REAL ? `<label class="row" style="font-size:14px;color:#D6D3D1">Mes <select data-a="mes" aria-label="Mes">${ultimosMeses().map(k => `<option value="${k}" ${k === ui.mes ? 'selected' : ''}>${mesNombre(k)}</option>`).join('')}</select></label>` : '';
+
 // ---------- Panel del comercio ----------
 function viewPanel() {
-  const c = byId(ui.verComo) || COMERCIOS[0], comp = c.plan === 'completo', f = factura(c), v = comp ? resumenVentas(c.id) : null;
+  let m, cid;
+  if (REAL) {
+    const g = guard(false); if (g) return g;
+    cid = perfil.rol === 'admin' ? ui.verComo : perfil.comercio_id;
+    if (perfil.rol === 'admin' && !COMERCIOS.some(x => x.id === cid)) cid = COMERCIOS[0] && COMERCIOS[0].id;
+    if (!cid) return panelMsg('Panel del comercio', 'Tu usuario todavía no tiene un comercio asignado. Pedile a la administración que te lo asigne.');
+    const d = obtener('panel:' + cid + ':' + ui.mes, () => cargarPanel(cid, ui.mes)); if (!d.v) return estadoCarga('Panel del comercio', d);
+    m = d.v;
+  } else {
+    const c = byId(ui.verComo) || COMERCIOS[0];
+    m = { c, ps: pedidosDe(c.id), anuncios: c.anuncios, stats: c.stats, cobrado: store.get('cobros', {})[c.id] ?? c.cobrado, productos: null };
+  }
+  const c = m.c, comp = c.plan === 'completo', v = resumen(m.ps), f = factura(c, m.anuncios, v.comWa), nombreMes = REAL ? mesNombre(ui.mes) : MES.nombre + ' ' + MES.y;
   const k = (l, val, s) => `<div class="card kpi"><span class="sub">${l}</span><b>${val}</b>${s ? `<span class="sub">${s}</span>` : ''}</div>`;
   const esp = { banner:'Banner del barrio', destacado:'Destacado en rubro', promo:'Promo del día' };
-  const costo = a => a.espacio === 'banner' ? money(PLATAFORMA.precios.banner) + '/mes' : a.espacio === 'destacado' ? money(PLATAFORMA.precios.destacado) + '/mes' : money(PLATAFORMA.precios.promoDia * a.dias);
   const next = { pendiente:'en camino', 'en camino':'entregado' };
-  return `<div>${panelTop('Panel del comercio', `<label class="row" style="font-size:14px;color:#D6D3D1">Ver como <select data-a="vercomo" aria-label="Comercio">${COMERCIOS.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.nombre)} · ${x.plan === 'completo' ? 'Completo' : 'Publicidad'}</option>`).join('')}</select></label>`)}
+  const verComo = !REAL || perfil.rol === 'admin' ? `<label class="row" style="font-size:14px;color:#D6D3D1">Ver como <select data-a="vercomo" aria-label="Comercio">${COMERCIOS.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.nombre)} · ${x.plan === 'completo' ? 'Completo' : 'Publicidad'}</option>`).join('')}</select></label>` : '';
+  const cliente = p => `${esc(p.cliente)}${p.telefono ? `<div class="sub">${esc(p.telefono)}${p.entrega === 'envio' && p.direccion ? ' · ' + esc(p.direccion) : p.entrega === 'retiro' ? ' · retira' : ''}</div>` : ''}`;
+  const detalle = p => Array.isArray(p.items) ? `<div class="sub">${p.items.map(i => `${i.q} × ${esc(i.n)}`).join(', ')}</div>` : '';
+  return `<div>${panelTop('Panel del comercio', selMes() + verComo)}
   <div class="pw">
-    <div class="demo">Demo: datos de ejemplo. Los pedidos que hagas desde este celular aparecen acá; todavía no se comparten entre dispositivos.</div>
-    <div class="row sp" style="flex-wrap:wrap;gap:12px;align-items:flex-end"><div><h1 style="font-size:28px;font-weight:800">Hola, ${esc(c.nombre)}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">${esc(PLATAFORMA.barrio)} · ${esc(MES.nombre)} ${MES.y}</p></div>
+    ${REAL ? '' : '<div class="demo">Demo: datos de ejemplo. Los pedidos que hagas desde este celular aparecen acá; todavía no se comparten entre dispositivos.</div>'}
+    <div class="row sp" style="flex-wrap:wrap;gap:12px;align-items:flex-end"><div><h1 style="font-size:28px;font-weight:800">Hola, ${esc(c.nombre)}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">${esc(PLATAFORMA.barrio)} · ${esc(nombreMes)}</p></div>
       <div class="card row" style="padding:10px 14px;gap:10px"><span class="sub">Tu plan</span><span class="tag ${comp ? 'ok' : 'ad'}" style="font-size:14px">${comp ? 'Completo' : 'Publicidad'}</span><b style="font-size:14px">${comp ? money(PLATAFORMA.precios.completo) + '/mes + 8 %' : money(PLATAFORMA.precios.publicidad) + '/mes'}</b></div></div>
-    <div class="kpis">${k('Vistas de tu ficha', c.stats.vistas.toLocaleString('es-AR'))}${k('Clics a WhatsApp', c.stats.wa)}${k('Cómo llegar', c.stats.llegar)}${comp ? k('Pedidos del mes', v.ps.length, v.ent.length + ' entregados') : k('Llamadas', c.stats.llamadas)}</div>
+    <div class="kpis">${k('Vistas de tu ficha', Number(m.stats.vistas || 0).toLocaleString('es-AR'))}${k('Clics a WhatsApp', m.stats.wa || 0)}${k('Cómo llegar', m.stats.llegar || 0)}${comp ? k('Pedidos del mes', v.ps.length, v.ent.length + ' entregados') : k('Llamadas', m.stats.llamadas || 0)}</div>
     ${comp ? `<section class="card box"><div class="row sp" style="flex-wrap:wrap"><h2>Pedidos del mes</h2><span class="sub">${v.ps.length} pedidos · ${v.cancel} cancelado${v.cancel === 1 ? '' : 's'} (no pagan comisión)</span></div>
-      <div class="tw"><table class="t" style="min-width:760px"><thead><tr><th>Pedido</th><th>Fecha</th><th>Cliente</th><th>Cobro</th><th class="r">Total</th><th class="r">Comisión 8 %</th><th>Estado</th><th></th></tr></thead><tbody>
-      ${v.ps.map(p => `<tr><th style="font-weight:700">#${esc(p.id)}${p.demo ? '' : ' <span class="tag bl" style="font-size:11px">Nuevo</span>'}</th><td>${new Date(p.fecha).toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit' })}</td><td>${esc(p.cliente)}</td><td>${p.canal === 'mp' ? 'Mercado Pago' : 'WhatsApp'}</td><td class="r">${money(p.total)}</td><td class="r">${p.estado === 'entregado' ? money(p.total * PLATAFORMA.comision) : '$0'}</td>
+      ${v.ps.length ? `<div class="tw"><table class="t" style="min-width:820px"><thead><tr><th>Pedido</th><th>Fecha</th><th>Cliente</th><th>Cobro</th><th class="r">Total</th><th class="r">Comisión 8 %</th><th>Estado</th><th></th></tr></thead><tbody>
+      ${v.ps.map(p => `<tr><th style="font-weight:700">#${esc(p.id)}${detalle(p)}</th><td>${new Date(p.fecha).toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit' })}</td><td>${cliente(p)}</td><td>${p.canal === 'mp' ? 'Mercado Pago' : 'WhatsApp' + (p.pago ? '<div class="sub">' + esc(p.pago) + '</div>' : '')}</td><td class="r">${money(p.total)}</td><td class="r">${p.estado === 'entregado' ? money(p.total * PLATAFORMA.comision) : '$0'}</td>
         <td><span class="tag ${p.estado === 'entregado' ? 'ok' : p.estado === 'cancelado' ? 'red' : 'ad'}">${esc(p.estado[0].toUpperCase() + p.estado.slice(1))}</span></td>
         <td style="white-space:nowrap">${next[p.estado] ? `<button class="btn sm ol" data-a="estado" data-v="${esc(p.id)}" data-e="${next[p.estado]}">Marcar ${next[p.estado]}</button> <button class="btn sm ol" style="color:#991B1B" data-a="estado" data-v="${esc(p.id)}" data-e="cancelado" aria-label="Cancelar pedido ${esc(p.id)}">Cancelar</button>` : ''}</td></tr>`).join('')}
-      </tbody></table></div></section>
+      </tbody></table></div><p class="note" style="margin:0">Un pedido entregado o cancelado ya no se puede cambiar desde acá; cada cambio queda registrado.</p>` : '<p class="note" style="margin:0">Todavía no hay pedidos este mes.</p>'}</section>
       <section class="card box"><h2>Ventas por la app y comisión 8 %</h2><div class="tw"><table class="t" style="min-width:520px;font-size:15px"><thead><tr><th>Forma de cobro</th><th class="r">Ventas entregadas</th><th class="r">Comisión 8 %</th><th>Cómo se paga</th></tr></thead><tbody>
         <tr><th>Mercado Pago (online)</th><td class="r">${money(v.mp)}</td><td class="r">${money(v.comMp)}</td><td style="color:var(--go2);font-weight:600">Retenida en cada cobro</td></tr>
         <tr><th>WhatsApp (efectivo / transf.)</th><td class="r">${money(v.wa)}</td><td class="r">${money(v.comWa)}</td><td style="color:var(--ad);font-weight:600">En la factura del mes</td></tr></tbody>
         <tfoot><tr><th>Total</th><td class="r">${money(v.total)}</td><td class="r">${money(v.com)}</td><td></td></tr></tfoot></table></div>
-        <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm ol" data-a="csv" data-v="${c.id}">${ic('dl', 18)}Descargar Excel (CSV)</button><button class="btn sm ol" data-a="print">Imprimir resumen</button></div></section>`
-    : `<section class="card box" style="background:#ECFDF5;border-color:#A7F3D0"><h2 style="color:#065F46">Vendé online desde ${esc(PLATAFORMA.nombre)}</h2><p style="margin:0;color:#065F46">${c.stats.wa} vecinos te escribieron por WhatsApp este mes. Con el plan Completo pueden comprarte directo. Abono ${money(PLATAFORMA.precios.completo)}/mes + 8 % de lo que vendas.</p><a class="btn go" style="align-self:flex-start" href="#/comercios">Ver plan Completo</a></section>`}
+        <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm ol" data-a="csv">${ic('dl', 18)}Descargar Excel (CSV)</button><button class="btn sm ol" data-a="print">Imprimir resumen</button></div></section>`
+    : `<section class="card box" style="background:#ECFDF5;border-color:#A7F3D0"><h2 style="color:#065F46">Vendé online desde ${esc(PLATAFORMA.nombre)}</h2><p style="margin:0;color:#065F46">${m.stats.wa || 0} vecinos te escribieron por WhatsApp este mes. Con el plan Completo pueden comprarte directo. Abono ${money(PLATAFORMA.precios.completo)}/mes + 8 % de lo que vendas.</p><a class="btn go" style="align-self:flex-start" href="#/comercios">Ver plan Completo</a></section>`}
+    ${m.productos && comp ? `<section class="card box"><h2>Mis productos y precios</h2><p class="note" style="margin:0">Los cambios se guardan solos y los vecinos los ven al momento. Desactivá un producto si no tenés stock.</p>
+      <div class="tw"><table class="t" style="min-width:560px"><thead><tr><th>Producto</th><th>Presentación</th><th class="r">Precio</th><th>A la venta</th></tr></thead><tbody>
+      ${m.productos.map(p => `<tr><th>${esc(p.n)}</th><td>${esc(p.s)}</td><td class="r"><label class="row" style="justify-content:flex-end;gap:4px">$<input data-a="precio" data-v="${esc(p.id)}" type="number" min="0" step="1" value="${Number(p.p)}" aria-label="Precio de ${esc(p.n)}" style="width:110px;height:40px;border:1px solid var(--line2);border-radius:10px;padding:0 8px;text-align:right"></label></td><td><label class="row" style="gap:8px"><input data-a="activo" data-v="${esc(p.id)}" type="checkbox" ${p.activo ? 'checked' : ''} style="width:22px;height:22px">${p.activo ? 'Sí' : 'Pausado'}</label></td></tr>`).join('')}
+      </tbody></table></div></section>` : ''}
     <div class="cols">
-      <section class="card box"><div class="row sp"><h2>Mis anuncios</h2></div>${c.anuncios.length ? `<div class="tw"><table class="t" style="min-width:460px"><thead><tr><th>Anuncio</th><th>Espacio</th><th class="r">Vistas</th><th class="r">Clics</th><th class="r">Costo</th></tr></thead><tbody>${c.anuncios.map(a => `<tr><th>${esc(a.titulo)}<div class="sub" style="font-weight:400">${a.hasta ? 'Hasta el ' + esc(a.hasta) : a.dias + ' días'}</div></th><td><span class="tag ad">${esp[a.espacio]}</span></td><td class="r">${a.vistas.toLocaleString('es-AR')}</td><td class="r">${a.clics}</td><td class="r" style="font-weight:600">${costo(a)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="note" style="margin:0">Todavía no tenés anuncios. Un destacado en tu rubro cuesta ' + money(PLATAFORMA.precios.destacado) + '/mes.</p>'}</section>
-      <section class="card box"><h2>Tu factura de ${esc(MES.nombre)}</h2><div class="tot" style="padding:0">${f.it.map(([l, x]) => `<div><span style="color:var(--mut)">${esc(l)}</span><span>${money(x)}</span></div>`).join('')}<div class="big"><span>Total a pagar</span><span>${money(f.total)}</span></div></div><span class="note">Vence el día 10 del mes siguiente · transferencia o Mercado Pago</span></section>
+      <section class="card box"><h2>Mis anuncios</h2>${m.anuncios.length ? `<div class="tw"><table class="t" style="min-width:460px"><thead><tr><th>Anuncio</th><th>Espacio</th><th class="r">Vistas</th><th class="r">Clics</th><th class="r">Costo</th></tr></thead><tbody>${m.anuncios.map(a => `<tr><th>${esc(a.titulo)}<div class="sub" style="font-weight:400">${a.hasta ? 'Hasta el ' + esc(a.hasta) : a.dias + ' días'}</div></th><td><span class="tag ad">${esp[a.espacio]}</span></td><td class="r">${Number(a.vistas).toLocaleString('es-AR')}</td><td class="r">${a.clics}</td><td class="r" style="font-weight:600">${money(costoAnuncio(a))}${a.espacio === 'promo' ? '' : '/mes'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="note" style="margin:0">No tenés anuncios este mes. Un destacado en tu rubro cuesta ' + money(PLATAFORMA.precios.destacado) + '/mes.</p>'}</section>
+      <section class="card box"><div class="row sp"><h2>Tu factura de ${esc(nombreMes)}</h2><span class="tag ${m.cobrado ? 'ok' : 'ad'}">${m.cobrado ? 'Pagada' : 'Pendiente'}</span></div><div class="tot" style="padding:0">${f.it.map(([l, x]) => `<div><span style="color:var(--mut)">${esc(l)}</span><span>${money(x)}</span></div>`).join('')}<div class="big"><span>Total</span><span>${money(f.total)}</span></div></div><span class="note">Vence el día 10 del mes siguiente · transferencia o Mercado Pago</span></section>
     </div>
   </div></div>`;
-}
-function panelTop(t, right) {
-  return `<header class="ptop"><a href="#/" class="logo">${ic('pin', 26, 'stroke="#FDE68A" stroke-width="2.2"')}${esc(PLATAFORMA.nombre)}<span class="tag" style="background:#FDE68A;color:var(--ink);margin-left:6px">${t}</span></a><div class="row" style="gap:10px;flex-wrap:wrap">${right}<a href="#/comercios" class="btn sm" style="background:#fff;color:var(--ink)">Salir</a></div></header>`;
 }
 
 // ---------- Panel de la plataforma ----------
 function viewAdmin() {
-  const P = PLATAFORMA.precios, cob = store.get('cobros', {});
-  const rows = COMERCIOS.map(c => { const f = factura(c); const pagado = cob[c.id] ?? c.cobrado; return { c, f, estado: pagado ? 'Cobrado' : (c.id === 'tornillo' ? 'Vencido' : 'Pendiente') }; });
+  let cs, psDe, anDe, cobradoDe, perfiles = null;
+  if (REAL) {
+    const g = guard(true); if (g) return g;
+    const d = obtener('admin:' + ui.mes, () => cargarAdmin(ui.mes)); if (!d.v) return estadoCarga('Administración', d);
+    const m = d.v; cs = m.comercios; perfiles = m.perfiles;
+    psDe = id => m.ps.filter(p => p.comercio_id === id); anDe = id => m.anuncios.filter(a => a.comercio_id === id);
+    cobradoDe = id => !!(m.cobros.find(x => x.comercio_id === id) || {}).cobrado;
+  } else {
+    const cob = store.get('cobros', {}); cs = COMERCIOS;
+    psDe = pedidosDe; anDe = id => byId(id).anuncios; cobradoDe = id => cob[id] ?? byId(id).cobrado;
+  }
+  const P = PLATAFORMA.precios;
+  const rows = cs.map(c => { const r = resumen(psDe(c.id)), f = factura(c, anDe(c.id), r.comWa), pagado = cobradoDe(c.id);
+    return { c, r, f, estado: pagado ? 'Cobrado' : (!REAL && c.id === 'tornillo' ? 'Vencido' : 'Pendiente') }; });
   const sum = s => rows.filter(r => r.estado === s).reduce((a, r) => a + r.f.total, 0), cnt = s => rows.filter(r => r.estado === s).length;
-  const total = rows.reduce((a, r) => a + r.f.total, 0);
-  const comp = COMERCIOS.filter(c => c.plan === 'completo'), pub = COMERCIOS.filter(c => c.plan === 'publicidad');
-  const ads = COMERCIOS.flatMap(c => c.anuncios);
+  const total = rows.reduce((a, r) => a + r.f.total, 0) || 1;
+  const comp = cs.filter(c => c.plan === 'completo'), pub = cs.filter(c => c.plan === 'publicidad');
+  const ads = cs.flatMap(c => anDe(c.id));
   const ing = [['Planes Publicidad (' + pub.length + ' × ' + money(P.publicidad) + ')', pub.length * P.publicidad, '#C2410C'],
-    ['Espacios publicitarios', ads.reduce((a, x) => a + (x.espacio === 'banner' ? P.banner : x.espacio === 'destacado' ? P.destacado : P.promoDia * x.dias), 0), '#FB923C'],
+    ['Espacios publicitarios', ads.reduce((a, x) => a + costoAnuncio(x), 0), '#FB923C'],
     ['Abonos Completo (' + comp.length + ' × ' + money(P.completo) + ')', comp.length * P.completo, '#0F766E'],
-    ['Comisión 8 % ventas WhatsApp', comp.reduce((a, c) => a + resumenVentas(c.id).comWa, 0), '#5EEAD4']];
-  const retenido = comp.reduce((a, c) => a + resumenVentas(c.id).comMp, 0);
-  const diasMes = new Date(MES.y, MES.m + 1, 0).getDate();
+    ['Comisión 8 % ventas WhatsApp', rows.reduce((a, r) => a + r.r.comWa, 0), '#5EEAD4']];
+  const retenido = rows.reduce((a, r) => a + r.r.comMp, 0);
+  const mk = REAL ? ui.mes : mesKey(new Date()), [yy, mm] = mk.split('-').map(Number), diasMes = new Date(yy, mm, 0).getDate();
   const slots = [['Banner del barrio', money(P.banner) + '/mes', ads.filter(a => a.espacio === 'banner').length, PLATAFORMA.lugares.banner, 'lugares en el inicio'],
     ['Destacado en rubro', money(P.destacado) + '/mes', ads.filter(a => a.espacio === 'destacado').length, PLATAFORMA.lugares.destacado, 'rubros'],
     ['Promo del día', money(P.promoDia) + '/día', ads.filter(a => a.espacio === 'promo').reduce((a, x) => a + x.dias, 0), diasMes, 'días del mes']];
   const ST = { Cobrado:'ok', Pendiente:'ad', Vencido:'red' }, fl = ui.filtroCobro;
-  return `<div>${panelTop('Administración', `<label class="row" style="font-size:14px;color:#D6D3D1">Zona <select aria-label="Zona"><option>${esc(PLATAFORMA.barrio)}</option></select></label>`)}
+  const nombreMes = REAL ? mesNombre(ui.mes) : MES.nombre;
+  return `<div>${panelTop('Administración', selMes() + `<label class="row" style="font-size:14px;color:#D6D3D1">Zona <select aria-label="Zona"><option>${esc(PLATAFORMA.barrio)}</option></select></label>`)}
   <div class="pw">
-    <div class="demo">Demo: datos de ejemplo. Lo que marques como cobrado queda guardado solo en este dispositivo.</div>
-    <div><h1 style="font-size:28px;font-weight:800">Ingresos de ${esc(MES.nombre)}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">${COMERCIOS.length} comercios en ${esc(PLATAFORMA.barrio)} · ${comp.length} Completo, ${pub.length} Publicidad</p></div>
-    <div class="kpis"><div class="kpi" style="background:var(--brand);color:#fff;border-radius:18px"><span style="font-size:13px;color:#CCFBF1">Total a facturar</span><b>${money(total)}</b><span style="font-size:13px;color:#CCFBF1">+ ${money(retenido)} retenidos por Mercado Pago</span></div>
+    ${REAL ? '' : '<div class="demo">Demo: datos de ejemplo. Lo que marques como cobrado queda guardado solo en este dispositivo.</div>'}
+    <div><h1 style="font-size:28px;font-weight:800">Ingresos de ${esc(nombreMes)}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">${cs.length} comercios en ${esc(PLATAFORMA.barrio)} · ${comp.length} Completo, ${pub.length} Publicidad</p></div>
+    <div class="kpis"><div class="kpi" style="background:var(--brand);color:#fff;border-radius:18px"><span style="font-size:13px;color:#CCFBF1">Total a facturar</span><b>${money(rows.reduce((a, r) => a + r.f.total, 0))}</b><span style="font-size:13px;color:#CCFBF1">+ ${money(retenido)} retenidos por Mercado Pago</span></div>
       <div class="card kpi"><span class="sub">Cobrado</span><b style="color:#166534">${money(sum('Cobrado'))}</b><span class="sub">${cnt('Cobrado')} comercios</span></div>
       <div class="card kpi"><span class="sub">Pendiente</span><b style="color:var(--ad)">${money(sum('Pendiente'))}</b><span class="sub">${cnt('Pendiente')} comercios · vence el 10</span></div>
-      <div class="card kpi"><span class="sub">Vencido</span><b style="color:#991B1B">${money(sum('Vencido'))}</b><span class="sub">${cnt('Vencido')} comercio${cnt('Vencido') === 1 ? '' : 's'}</span></div></div>
+      ${REAL ? '' : `<div class="card kpi"><span class="sub">Vencido</span><b style="color:#991B1B">${money(sum('Vencido'))}</b><span class="sub">${cnt('Vencido')} comercio${cnt('Vencido') === 1 ? '' : 's'}</span></div>`}</div>
     <div class="cols">
       <section class="card box"><h2>De dónde vienen los ingresos</h2><div class="stack" aria-hidden="true">${ing.map(([, v, col]) => `<i style="width:${v / total * 100}%;background:${col}"></i>`).join('')}</div>
         ${ing.map(([l, v, col]) => `<div class="row sp" style="font-size:15px"><span class="row"><span class="sw" style="background:${col}"></span>${esc(l)}</span><b>${money(v)}</b></div>`).join('')}</section>
-      <section class="card box"><h2>Espacios publicitarios vendidos</h2>${slots.map(([n, p, u, of, t]) => `<div style="display:flex;flex-direction:column;gap:6px"><div class="row sp" style="font-size:15px"><span><b>${n}</b> <span class="sub">· ${p}</span></span><span>${u} de ${of}</span></div><div class="bar2"><i style="width:${Math.min(100, u / of * 100)}%"></i></div><span class="sub">Quedan ${of - u} ${t}</span></div>`).join('')}</section>
+      <section class="card box"><h2>Espacios publicitarios vendidos</h2>${slots.map(([n, p, u, of, t]) => `<div style="display:flex;flex-direction:column;gap:6px"><div class="row sp" style="font-size:15px"><span><b>${n}</b> <span class="sub">· ${p}</span></span><span>${u} de ${of}</span></div><div class="bar2"><i style="width:${Math.min(100, u / of * 100)}%"></i></div><span class="sub">Quedan ${Math.max(0, of - u)} ${t}</span></div>`).join('')}</section>
     </div>
-    <section class="card box"><div class="row sp" style="flex-wrap:wrap;gap:10px"><h2>Cobros a comercios</h2><div class="row" style="gap:6px;flex-wrap:wrap">${['Todos', 'Pendiente', 'Vencido', 'Cobrado'].map(x => `<button class="chip ${fl === x ? 'on' : ''}" style="${fl === x ? 'background:var(--ink);border-color:var(--ink)' : ''}" data-a="fcobro" data-v="${x}">${x}</button>`).join('')}</div></div>
+    <section class="card box"><div class="row sp" style="flex-wrap:wrap;gap:10px"><h2>Cobros a comercios</h2><div class="row" style="gap:6px;flex-wrap:wrap">${['Todos', 'Pendiente', ...(REAL ? [] : ['Vencido']), 'Cobrado'].map(x => `<button class="chip ${fl === x ? 'on' : ''}" style="${fl === x ? 'background:var(--ink);border-color:var(--ink)' : ''}" data-a="fcobro" data-v="${x}">${x}</button>`).join('')}</div></div>
       <div class="tw"><table class="t" style="min-width:820px"><thead><tr><th>Comercio</th><th>Plan</th><th>Detalle</th><th class="r">Monto</th><th>Estado</th><th></th></tr></thead><tbody>
-      ${rows.filter(r => fl === 'Todos' || r.estado === fl).map(r => `<tr><th>${esc(r.c.nombre)}</th><td><span class="tag ${r.c.plan === 'completo' ? 'ok' : 'ad'}">${r.c.plan === 'completo' ? 'Completo' : 'Publicidad'}</span></td><td style="color:var(--mut)">${esc(r.f.it.map(x => x[0]).join(' + '))}</td><td class="r" style="font-weight:700">${money(r.f.total)}</td><td><span class="tag ${ST[r.estado]}">${r.estado}</span></td>
+      ${rows.filter(r => fl === 'Todos' || r.estado === fl).map(r => `<tr><th>${esc(r.c.nombre)}${REAL && r.c.activo === false ? ' <span class="tag gr">Inactivo</span>' : ''}</th><td><span class="tag ${r.c.plan === 'completo' ? 'ok' : 'ad'}">${r.c.plan === 'completo' ? 'Completo' : 'Publicidad'}</span></td><td style="color:var(--mut)">${esc(r.f.it.map(x => x[0]).join(' + '))}</td><td class="r" style="font-weight:700">${money(r.f.total)}</td><td><span class="tag ${ST[r.estado]}">${r.estado}</span></td>
         <td style="white-space:nowrap">${r.estado !== 'Cobrado' ? `<button class="btn sm ol" data-a="cobrar" data-v="${r.c.id}">Marcar cobrado</button>` : `<button class="btn sm ol" style="color:var(--mut)" data-a="descobrar" data-v="${r.c.id}">Deshacer</button>`}</td></tr>`).join('') || '<tr><td colspan="6" class="note">No hay comercios en este estado.</td></tr>'}
       </tbody></table></div></section>
+    ${perfiles ? `<section class="card box"><h2>Usuarios</h2><p class="note" style="margin:0">Para dar de alta un usuario: en Supabase entrá a <b>Authentication → Users → Add user</b>, poné su email y una contraseña y marcá “Auto Confirm User”. Después aparece acá y le asignás su comercio.</p>
+      <div class="tw"><table class="t" style="min-width:520px"><thead><tr><th>Email</th><th>Rol</th><th>Comercio</th></tr></thead><tbody>
+      ${perfiles.map(u => `<tr><th>${esc(u.email)}</th><td><span class="tag ${u.rol === 'admin' ? 'bl' : 'gr'}">${u.rol === 'admin' ? 'Administración' : 'Comercio'}</span></td><td>${u.rol === 'admin' ? '—' : `<select data-a="asignar" data-v="${u.id}" aria-label="Comercio de ${esc(u.email)}" style="height:40px;border-radius:10px;border:1px solid var(--line2);padding:0 8px"><option value="">Sin asignar</option>${cs.map(c => `<option value="${c.id}" ${u.comercio_id === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>`}</td></tr>`).join('')}
+      </tbody></table></div></section>` : ''}
   </div></div>`;
 }
 
@@ -559,19 +698,33 @@ function renderSheet() {
   $('#sheet').innerHTML = `<div role="dialog" aria-modal="true" aria-label="Tu pedido"><div class="row sp"><h2 style="font-size:20px">Tu pedido en ${esc(c.nombre)}</h2><button class="ib l" data-a="close" aria-label="Cerrar">✕</button></div>${body}</div>`;
 }
 function enviarPedido(form) {
-  const c = sheetShop, cart = cartOf(c.id), t = calc(c, cart, ui.entrega), fd = Object.fromEntries(new FormData(form));
+  const c = sheetShop, cart = cartOf(c.id), fd = Object.fromEntries(new FormData(form));
   store.set('datos', { nombre:fd.nombre, tel:fd.tel, dir:fd.dir || store.get('datos', {}).dir || '' });
-  const n = store.get('seq', 1040) + 1; store.set('seq', n);
-  const id = 'CQ-' + n;
-  const items = Object.entries(cart).filter(([, q]) => q).map(([pid, q]) => { const p = c.productos.find(x => x.id === pid); return `• ${q} x ${p.n} (${p.s}) — ${money(q * p.p)}`; });
-  const msg = [`Hola ${c.nombre}! Pedido #${id} desde ${PLATAFORMA.nombre}`, '', ...items, '', `Subtotal: ${money(t.sub)}`, t.save ? `Descuento por cantidad: −${money(t.save)}` : '', `${ui.entrega === 'envio' ? 'Envío' : 'Retiro en el local'}: ${t.ship ? money(t.ship) : 'gratis'}`, `*Total: ${money(t.total)}*`, '',
-    `Nombre: ${fd.nombre}`, `Teléfono: ${fd.tel}`, ui.entrega === 'envio' ? `Dirección: ${fd.dir}, ${PLATAFORMA.barrio}` : 'Paso a retirar', `Pago: ${fd.pago}`, fd.nota ? `Nota: ${fd.nota}` : ''].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
-  const ped = { id, comercio:c.id, fecha:new Date().toISOString(), cliente:fd.nombre, items:{ ...cart }, total:t.total, canal:'wa', pago:fd.pago, entrega:ui.entrega, estado:'pendiente' };
-  store.set('pedidos', [ped, ...store.get('pedidos', [])]);
-  carts[c.id] = {}; saveCarts();
-  window.open(waLink(c.whatsapp, msg), '_blank', 'noopener');
-  $('#sheet').innerHTML = `<div role="dialog" aria-modal="true" aria-label="Pedido enviado" style="align-items:center;text-align:center"><div class="av" style="width:64px;height:64px;background:var(--go);font-size:30px">✓</div><h2>¡Pedido #${id} listo!</h2><p class="note" style="margin:0">Se abrió WhatsApp con el detalle. Envialo para que ${esc(c.nombre)} lo confirme. Lo podés ver en “Mis pedidos”.</p><a class="btn" href="#/pedidos">Ver mis pedidos</a><button class="btn ol" data-a="close">Cerrar</button></div>`;
-  render(true);
+  const entrega = ui.entrega, itemsReq = Object.entries(cart).filter(([, q]) => q).map(([id, q]) => ({ id, q }));
+  const terminar = (r, w) => {
+    const lineas = r.items.map(i => `• ${i.q} x ${i.n} (${i.s}) — ${money(i.linea)}`);
+    const msg = [`Hola ${c.nombre}! Pedido #${r.id} desde ${PLATAFORMA.nombre}`, '', ...lineas, '', `Subtotal: ${money(r.subtotal)}`, r.descuento ? `Descuento por cantidad: −${money(r.descuento)}` : '', `${entrega === 'envio' ? 'Envío' : 'Retiro en el local'}: ${r.envio ? money(r.envio) : 'gratis'}`, `*Total: ${money(r.total)}*`, '',
+      `Nombre: ${fd.nombre}`, `Teléfono: ${fd.tel}`, entrega === 'envio' ? `Dirección: ${fd.dir}, ${PLATAFORMA.barrio}` : 'Paso a retirar', `Pago: ${fd.pago}`, fd.nota ? `Nota: ${fd.nota}` : ''].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
+    const ped = { id:r.id, comercio:c.id, fecha:new Date().toISOString(), cliente:fd.nombre, items:{ ...cart }, total:Number(r.total), canal:'wa', pago:fd.pago, entrega, estado:'pendiente', real:REAL };
+    store.set('pedidos', [ped, ...store.get('pedidos', [])]);
+    carts[c.id] = {}; saveCarts();
+    const url = waLink(c.whatsapp, msg);
+    if (w) w.location.href = url; else window.open(url, '_blank');
+    $('#sheet').innerHTML = `<div role="dialog" aria-modal="true" aria-label="Pedido enviado" style="align-items:center;text-align:center"><div class="av" style="width:64px;height:64px;background:var(--go);font-size:30px">✓</div><h2>¡Pedido #${esc(r.id)} listo!</h2><p class="note" style="margin:0">Se abrió WhatsApp con el detalle. Envialo para que ${esc(c.nombre)} lo confirme. Lo podés ver en “Mis pedidos”.</p><a class="btn" href="#/pedidos">Ver mis pedidos</a><button class="btn ol" data-a="close">Cerrar</button></div>`;
+    render(true);
+  };
+  if (!REAL) {
+    const t = calc(c, cart, entrega), n = store.get('seq', 1040) + 1; store.set('seq', n);
+    const items = itemsReq.map(({ id, q }) => { const p = c.productos.find(x => x.id === id); return { q, n:p.n, s:p.s, linea:q * p.p }; });
+    return terminar({ id:'CQ-' + n, items, subtotal:t.sub, descuento:t.save, envio:t.ship, total:t.total }, null);
+  }
+  const btn = form.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Enviando pedido…';
+  const w = window.open('about:blank', '_blank');
+  sb.rpc('crear_pedido', { p_comercio:c.id, p_items:itemsReq, p_entrega:entrega, p_cliente:fd.nombre, p_telefono:fd.tel, p_direccion:fd.dir || null, p_pago:fd.pago, p_nota:fd.nota || null })
+    .then(({ data, error }) => {
+      if (error) { if (w) w.close(); btn.disabled = false; btn.innerHTML = ic('wa', 20) + 'Pedir por WhatsApp'; toast('No se pudo enviar el pedido: ' + error.message); return; }
+      terminar(data, w);
+    });
 }
 
 // ---------- Avisos ----------
@@ -584,16 +737,20 @@ function toast(msg, undo) {
 }
 
 // ---------- Render y eventos ----------
+let vistoEnSesion = {};
 function render(keepSheet) {
   const h = location.hash.replace(/^#\/?/, '');
   const [r, id] = h.split('/');
   let html;
-  if (r === 'c' && byId(id)) html = viewShop(byId(id));
+  if (r === 'c' && byId(id)) { html = viewShop(byId(id)); if (REAL && !vistoEnSesion[id]) { vistoEnSesion[id] = 1; contar(id, 'vistas'); } }
+  else if (r === 'c' && cargando) html = `<div class="app">${topHeader(false)}<main><p class="note" style="text-align:center">Cargando…</p></main></div>`;
   else if (r === 'promos') html = viewPromos();
   else if (r === 'pedidos') html = viewPedidos();
   else if (r === 'comercios') html = viewComercios();
   else if (r === 'panel') html = viewPanel();
   else if (r === 'admin') html = viewAdmin();
+  else if (r === 'ingresar') html = viewLogin();
+  else if (r === 'clave') html = viewClave();
   else html = viewHome();
   const qFocus = document.activeElement && document.activeElement.id === 'q', pos = qFocus ? document.activeElement.selectionStart : 0;
   root.innerHTML = html;
@@ -602,16 +759,45 @@ function render(keepSheet) {
   if (keepSheet !== true && sheetShop) renderSheet();
 }
 const shopNow = () => { const m = location.hash.match(/^#\/c\/(\w+)/); return m && byId(m[1]); };
+const panelCid = () => REAL && perfil && perfil.rol !== 'admin' ? perfil.comercio_id : ui.verComo;
 document.addEventListener('input', e => { if (e.target.id === 'q') { ui.q = e.target.value; render(); } });
-document.addEventListener('change', e => {
-  const a = e.target.dataset.a;
+document.addEventListener('change', async e => {
+  const a = e.target.dataset.a, v = e.target.dataset.v;
   if (a === 'vercomo') { ui.verComo = e.target.value; render(); }
+  if (a === 'mes') { ui.mes = e.target.value; render(); }
   if (e.target.name === 'pago') ui.pago = e.target.value;
+  if (!REAL) return;
+  if (a === 'precio' || a === 'activo') {
+    const cambio = a === 'precio' ? { p: Math.max(0, Number(e.target.value) || 0) } : { activo: e.target.checked };
+    const { error } = await sb.from('productos').update(cambio).eq('comercio_id', panelCid()).eq('id', v);
+    toast(error ? 'No se pudo guardar: ' + error.message : 'Guardado'); recargar(); cargarCatalogo();
+  }
+  if (a === 'asignar') {
+    const { error } = await sb.from('perfiles').update({ comercio_id: e.target.value || null }).eq('id', v);
+    toast(error ? 'No se pudo guardar: ' + error.message : 'Usuario actualizado'); recargar();
+  }
 });
-document.addEventListener('submit', e => { if (e.target.id === 'fpedido') { e.preventDefault(); enviarPedido(e.target); } });
-document.addEventListener('click', e => {
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, fd = Object.fromEntries(new FormData(f)), btn = f.querySelector('[type=submit]');
+  if (f.id === 'fpedido') return enviarPedido(f);
+  if (f.id === 'flogin') {
+    btn.disabled = true; btn.textContent = 'Ingresando…';
+    const { error } = await sb.auth.signInWithPassword({ email: fd.email.trim(), password: fd.clave });
+    if (error) { btn.disabled = false; btn.textContent = 'Ingresar'; toast(/invalid/i.test(error.message) ? 'Email o contraseña incorrectos' : error.message); return; }
+    sesion = (await sb.auth.getSession()).data.session; await cargarPerfil(); datos = { key:null };
+    location.hash = perfil && perfil.rol === 'admin' ? '#/admin' : '#/panel'; render();
+  }
+  if (f.id === 'fclave') {
+    btn.disabled = true;
+    const { error } = await sb.auth.updateUser({ password: fd.clave });
+    toast(error ? error.message : 'Contraseña actualizada'); if (!error) location.hash = '#/panel'; else btn.disabled = false;
+  }
+});
+document.addEventListener('click', async e => {
+  const st = e.target.closest('[data-stat]'); if (st) { const c = shopNow(); if (c) contar(c.id, st.dataset.stat); }
   const el = e.target.closest('[data-a]'); if (!el) { if (e.target.id === 'sheet') closeSheet(); return; }
-  const a = el.dataset.a, v = el.dataset.v; if (!a) return;
+  const a = el.dataset.a, v = el.dataset.v; if (!a || el.tagName === 'SELECT' || el.tagName === 'INPUT') return;
   const c = sheetShop || shopNow();
   switch (a) {
     case 'rubro': ui.rubro = v; render(); break;
@@ -626,22 +812,39 @@ document.addEventListener('click', e => {
     case 'close': closeSheet(); render(); break;
     case 'paso': ui.paso = v; renderSheet(); $('#sheet>div').scrollTop = 0; break;
     case 'repeat': case 'reorder': {
-      const ps = store.get('pedidos', []), p = a === 'repeat' ? ps[0] : ps.find(x => x.id === v); if (!p) break;
-      carts[p.comercio] = { ...p.items }; saveCarts(); location.hash = '#/c/' + p.comercio; setTimeout(() => openSheet(byId(p.comercio)), 50); break; }
+      const ps = store.get('pedidos', []), p = a === 'repeat' ? ps[0] : ps.find(x => x.id === v); if (!p || !byId(p.comercio)) break;
+      const shop = byId(p.comercio); carts[p.comercio] = Object.fromEntries(Object.entries(p.items).filter(([id]) => shop.productos.some(x => x.id === id)));
+      saveCarts(); location.hash = '#/c/' + p.comercio; setTimeout(() => openSheet(shop), 50); break; }
     case 'nophone': e.preventDefault(); toast('El comercio todavía no cargó su teléfono'); break;
-    case 'estado': { const st = estados(); st[v] = el.dataset.e; store.set('estados', st); render(); toast('Pedido #' + v + ': ' + el.dataset.e); break; }
-    case 'cobrar': case 'descobrar': { const cb = store.get('cobros', {}); cb[v] = a === 'cobrar'; store.set('cobros', cb); render(); break; }
+    case 'estado':
+      if (REAL) { el.disabled = true; const { error } = await sb.from('pedidos').update({ estado: el.dataset.e }).eq('id', v);
+        toast(error ? 'No se pudo cambiar: ' + error.message : 'Pedido #' + v + ': ' + el.dataset.e); recargar(); }
+      else { const s = estados(); s[v] = el.dataset.e; store.set('estados', s); render(); toast('Pedido #' + v + ': ' + el.dataset.e); }
+      break;
+    case 'cobrar': case 'descobrar':
+      if (REAL) { el.disabled = true; const { error } = await sb.from('cobros').upsert({ comercio_id: v, mes: ui.mes, cobrado: a === 'cobrar', fecha: new Date().toISOString() });
+        if (error) toast('No se pudo guardar: ' + error.message); recargar(); }
+      else { const cb = store.get('cobros', {}); cb[v] = a === 'cobrar'; store.set('cobros', cb); render(); }
+      break;
     case 'fcobro': ui.filtroCobro = v; render(); break;
-    case 'csv': csv(byId(v)); break;
+    case 'csv': csv(); break;
     case 'print': print(); break;
     case 'install': install(); break;
+    case 'reintentar': recargar(); break;
+    case 'logout': await sb.auth.signOut(); sesion = null; perfil = null; datos = { key:null }; location.hash = '#/ingresar'; render(); break;
+    case 'olvide': {
+      const email = (document.querySelector('#flogin [name=email]') || {}).value;
+      if (!email) { toast('Escribí tu email arriba y tocá de nuevo'); break; }
+      const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + location.pathname });
+      toast(error ? error.message : 'Te mandamos un email para elegir una contraseña nueva'); break; }
   }
 });
-function csv(c) {
-  const v = resumenVentas(c.id), rows = [['Pedido', 'Fecha', 'Cliente', 'Cobro', 'Estado', 'Total', 'Comision 8%']];
+function csv() {
+  const m = REAL ? datos.v : null, c = REAL ? m.c : (byId(ui.verComo) || COMERCIOS[0]), v = resumen(REAL ? m.ps : pedidosDe(c.id));
+  const rows = [['Pedido', 'Fecha', 'Cliente', 'Cobro', 'Estado', 'Total', 'Comision 8%']];
   v.ps.forEach(p => rows.push([p.id, new Date(p.fecha).toLocaleDateString('es-AR'), p.cliente, p.canal === 'mp' ? 'Mercado Pago' : 'WhatsApp', p.estado, Math.round(p.total), p.estado === 'entregado' ? Math.round(p.total * PLATAFORMA.comision) : 0]));
   const blob = new Blob(['﻿' + rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\n')], { type:'text/csv' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ventas-${c.id}-${MES.nombre}-${MES.y}.csv`; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ventas-${c.id}-${REAL ? ui.mes : MES.nombre + '-' + MES.y}.csv`; a.click();
 }
 
 // ---------- PWA: service worker e instalación ----------
@@ -666,7 +869,25 @@ async function install() {
 $('#helpX').onclick = () => { $('#help').hidden = true; };
 addEventListener('keydown', e => { if (e.key === 'Escape' && sheetShop) { closeSheet(); render(); } });
 
-render();
+// ---------- Arranque ----------
+async function iniciar() {
+  if (!REAL) { cargando = false; render(); return; }
+  const cache = store.get('catalogo', null); COMERCIOS = Array.isArray(cache) ? cache : [];
+  render();
+  try {
+    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    sb = createClient(SUPABASE.url, SUPABASE.anonKey);
+    sesion = (await sb.auth.getSession()).data.session;
+    sb.auth.onAuthStateChange(async (ev, s) => {
+      const antes = sesion && sesion.user.id; sesion = s;
+      if (ev === 'PASSWORD_RECOVERY') location.hash = '#/clave';
+      if ((s && s.user.id) !== antes) { await cargarPerfil(); datos = { key:null }; render(); }
+    });
+    await cargarPerfil();
+    await cargarCatalogo();
+  } catch (e) { cargando = false; errorCarga = true; render(); }
+}
+iniciar();
 </script>
 </body>
 </html>

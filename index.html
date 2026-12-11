@@ -272,7 +272,7 @@ const horarioTxt = r => r.length ? r.map(([a,b]) => `${String(a).replace('.5',':
 // Con url y anonKey vacíos la app funciona en modo demo (todo queda guardado en este dispositivo).
 // Con los datos de tu proyecto (Supabase → Project Settings → API) usa la base de datos real y el inicio de sesión.
 // La clave "anon public" está hecha para ir acá. NUNCA pongas la clave "service_role".
-const SUPABASE = { url: '', anonKey: '' };
+const SUPABASE = { url: '', anonKey: '', funcion: 'rapid-handler' };  // funcion: nombre interno (slug) de la función que crea usuarios
 const REAL = !!(SUPABASE.url && SUPABASE.anonKey);
 let sb = null, sesion = null, perfil = null, cargando = REAL, errorCarga = false;
 
@@ -995,7 +995,7 @@ document.addEventListener('submit', async e => {
   if (f.id === 'fanuncio') { btn.disabled = true; await guardarAnuncio(f); btn.disabled = false; return; }
   if (f.id === 'fusuario') {
     btn.disabled = true; btn.textContent = 'Creando…';
-    const { data, error } = await sb.functions.invoke('crear-usuario', { body: { accion: 'crear', email: fd.email.trim(), password: fd.clave, comercio_id: fd.comercio_id || null } });
+    const { data, error } = await sb.functions.invoke(SUPABASE.funcion, { body: { accion: 'crear', email: fd.email.trim(), password: fd.clave, comercio_id: fd.comercio_id || null } });
     btn.disabled = false; btn.textContent = 'Crear usuario';
     if (error) return toast('No se pudo crear: ' + await fnError(error));
     toast('Usuario creado: ' + fd.email.trim()); f.reset(); recargar(); return;
@@ -1066,7 +1066,7 @@ document.addEventListener('click', async e => {
     case 'clave': {
       const nueva = prompt('Nueva contraseña para ' + el.dataset.e + ' (mínimo 8 caracteres):'); if (!nueva) break;
       if (nueva.length < 8) { toast('Tiene que tener al menos 8 caracteres'); break; }
-      const { error } = await sb.functions.invoke('crear-usuario', { body: { accion: 'clave', id: v, password: nueva } });
+      const { error } = await sb.functions.invoke(SUPABASE.funcion, { body: { accion: 'clave', id: v, password: nueva } });
       toast(error ? 'No se pudo cambiar: ' + await fnError(error) : 'Contraseña cambiada. Pasásela al comercio.'); break; }
     case 'restaurar':
       if (!confirm('¿Volver a los datos de ejemplo? Se pierden los cambios hechos en esta demo.')) break;

@@ -1,21 +1,16 @@
-# Tienda de limpieza (prototipo PWA)
+# Cerquita (prototipo PWA)
 
-Tienda online de artículos de limpieza: catálogo con categorías y buscador, carrito con descuento mayorista y pedido por WhatsApp. Se instala en el celular como app (PWA) y abre sin conexión.
+Plataforma de comercios de un barrio con publicidad zonal. Antes era la tienda "Limpito", que ahora es uno de los comercios.
 
-Nombre, productos, precios, WhatsApp y dirección son de ejemplo.
+- **Vecinos:** buscan comercios y promos, escriben por WhatsApp y, en los comercios con plan Completo, arman un pedido que se envía por WhatsApp.
+- **Comercios:** plan Publicidad (ficha + promos) o plan Completo (además tienda online, abono + 8 % de las ventas).
+- **Paneles (demo):** `#/panel` (panel del comercio) y `#/admin` (panel de la plataforma). Los datos son de ejemplo y se guardan solo en el dispositivo.
 
-## Archivos
-- `index.html`: la tienda (productos en el array `P`, número de WhatsApp en `WA`).
-- `manifest.webmanifest`: nombre, colores e íconos de la app.
-- `sw.js`: funcionamiento sin conexión. Subí `VERSION` cada vez que publiques cambios.
-- `icons/`: íconos de la app.
+## Cómo cambiar datos
+Todo está al principio del `<script>` de `index.html`: `PLATAFORMA` (barrio, comisión, precios) y `COMERCIOS` (cada comercio, su plan, WhatsApp, horarios, promos, anuncios y productos).
 
-## Publicar en GitHub Pages
-Settings → Pages → Source: *Deploy from a branch* → rama `main`, carpeta `/ (root)`.
-Queda en `https://<usuario>.github.io/tienda-limpieza/`.
+## Publicar cambios
+Cambiá `VERSION` en `sw.js` (por ejemplo `cerquita-v2`) en cada cambio, así los celulares con la app instalada reciben la versión nueva.
 
-## Probar en local
-```bash
-python3 -m http.server 8000
-```
-y abrir http://localhost:8000
+## Pendiente para la versión real
+Base de datos compartida (por ejemplo Supabase) para que pedidos, cobros y paneles se vean desde cualquier dispositivo, inicio de sesión para comercios y administración, y cobro con Mercado Pago.

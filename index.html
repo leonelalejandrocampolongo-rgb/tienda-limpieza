@@ -219,6 +219,7 @@ let COMERCIOS = [
     anuncios:[{ titulo:'Baño de crema + corte $8.000', espacio:'promo', dias:2, vistas:300, clics:19 }], cobrado:true },
 ];
 // =====================================================================
+const DEMO_INICIAL = JSON.parse(JSON.stringify(COMERCIOS));
 
 const $ = s => document.querySelector(s);
 const money = v => '$' + Math.round(v).toLocaleString('es-AR');
@@ -426,7 +427,7 @@ function shopCard(c) {
       ${c.plan === 'completo' ? `<span class="tag ok row" style="gap:4px">${ic('cart', 13)}Compra online · Envío ${money(c.envio.costo)}</span>` : '<span class="tag gr">Consultá por WhatsApp</span>'}
     </div>${ic('chev', 20, 'style="color:#A8A29E;flex:none"')}</a>`;
 }
-function allPromos() { return COMERCIOS.flatMap(c => c.promos.map(p => ({ ...p, c }))); }
+function allPromos() { return COMERCIOS.filter(c => c.activo !== false).flatMap(c => (c.promos || []).map(p => ({ ...p, c }))); }
 function promoCard(p) {
   return `<a href="#/c/${p.c.id}" class="card promo"><span class="tag ad">${esc(p.badge)}</span><span style="font-size:16px;font-weight:700;line-height:1.25">${esc(p.titulo)}</span><span class="sub">${esc(p.c.nombre)} · ${esc(p.cuando)}</span></a>`;
 }
@@ -434,13 +435,13 @@ function promoCard(p) {
 function viewHome() {
   const q = ui.q.trim().toLowerCase();
   const match = c => !q || (c.nombre + ' ' + c.rubro + ' ' + (c.productos || []).map(p => p.n).join(' ')).toLowerCase().includes(q);
-  const list = COMERCIOS.filter(c => (ui.rubro === 'Todos' || c.rubro === ui.rubro) && match(c))
+  const list = COMERCIOS.filter(c => c.activo !== false && (ui.rubro === 'Todos' || c.rubro === ui.rubro) && match(c))
     .sort((a, b) => (b.destacado - a.destacado) || (b.plan === 'completo') - (a.plan === 'completo'));
-  const ban = COMERCIOS.find(c => c.banner);
+  const bans = COMERCIOS.filter(c => c.activo !== false && c.banner && c.banner.titulo);
   const last = store.get('pedidos', [])[0];
   return `<div class="app">${topHeader()}
   <main>
-    ${ban ? `<a href="#/c/${ban.id}" class="banner"><span class="k">Publicidad</span><span style="font-size:13px;font-weight:600;color:#FED7AA">${esc(ban.nombre)} · a ${esc(ban.dist)}</span><b>${esc(ban.banner.titulo)}</b><span style="font-size:14px;color:#FFEDD5">${esc(ban.banner.sub)}</span><span class="dots"><i class="on"></i><i></i><i></i></span></a>` : ''}
+    ${bans.length ? `<div class="hs" style="scroll-snap-type:x mandatory">${bans.map((ban, i) => `<a href="#/c/${ban.id}" class="banner" style="flex:none;width:${bans.length > 1 ? '88%' : '100%'};scroll-snap-align:center"><span class="k">Publicidad</span><span style="font-size:13px;font-weight:600;color:#FED7AA">${esc(ban.nombre)}${ban.dist ? ' · a ' + esc(ban.dist) : ''}</span><b>${esc(ban.banner.titulo)}</b><span style="font-size:14px;color:#FFEDD5">${esc(ban.banner.sub || '')}</span>${bans.length > 1 ? `<span class="dots">${bans.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span>` : ''}</a>`).join('')}</div>` : ''}
     ${last && byId(last.comercio) ? `<button class="card row" data-a="repeat" style="padding:14px;text-align:left;border-color:#A7F3D0;background:#ECFDF5">${ic('repeat', 22, 'style="color:#047857;flex:none"')}<span style="flex:1"><b style="display:block">Repetir último pedido</b><span class="sub">${esc(byId(last.comercio).nombre)} · ${money(last.total)}</span></span>${ic('chev', 20)}</button>` : ''}
     <section class="sec"><h2>Rubros</h2><div class="hs">${['Todos', ...RUBROS].map(r => `<button class="chip ${ui.rubro === r ? 'on' : ''}" data-a="rubro" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div></section>
     ${!q && ui.rubro === 'Todos' ? `<section class="sec"><div class="row sp"><h2>Promos del barrio</h2><a href="#/promos" class="sub" style="font-weight:600;color:var(--brand)">Ver todas</a></div><div class="hs">${allPromos().slice(0, 6).map(promoCard).join('')}</div></section>` : ''}
@@ -641,8 +642,7 @@ function viewAdmin() {
   const ST = { Cobrado:'ok', Pendiente:'ad', Vencido:'red' }, fl = ui.filtroCobro;
   const nombreMes = REAL ? mesNombre(ui.mes) : MES.nombre;
   return `<div>${panelTop('Administración', selMes() + `<label class="row" style="font-size:14px;color:#D6D3D1">Zona <select aria-label="Zona"><option>${esc(PLATAFORMA.barrio)}</option></select></label>`)}
-  <div class="pw">
-    ${REAL ? '' : '<div class="demo">Demo: datos de ejemplo. Lo que marques como cobrado queda guardado solo en este dispositivo.</div>'}
+  <div class="pw">${demoNote()}${adminTabs('res')}
     <div><h1 style="font-size:28px;font-weight:800">Ingresos de ${esc(nombreMes)}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">${cs.length} comercios en ${esc(PLATAFORMA.barrio)} · ${comp.length} Completo, ${pub.length} Publicidad</p></div>
     <div class="kpis"><div class="kpi" style="background:var(--brand);color:#fff;border-radius:18px"><span style="font-size:13px;color:#CCFBF1">Total a facturar</span><b>${money(rows.reduce((a, r) => a + r.f.total, 0))}</b><span style="font-size:13px;color:#CCFBF1">+ ${money(retenido)} retenidos por Mercado Pago</span></div>
       <div class="card kpi"><span class="sub">Cobrado</span><b style="color:#166534">${money(sum('Cobrado'))}</b><span class="sub">${cnt('Cobrado')} comercios</span></div>
@@ -658,11 +658,220 @@ function viewAdmin() {
       ${rows.filter(r => fl === 'Todos' || r.estado === fl).map(r => `<tr><th>${esc(r.c.nombre)}${REAL && r.c.activo === false ? ' <span class="tag gr">Inactivo</span>' : ''}</th><td><span class="tag ${r.c.plan === 'completo' ? 'ok' : 'ad'}">${r.c.plan === 'completo' ? 'Completo' : 'Publicidad'}</span></td><td style="color:var(--mut)">${esc(r.f.it.map(x => x[0]).join(' + '))}</td><td class="r" style="font-weight:700">${money(r.f.total)}</td><td><span class="tag ${ST[r.estado]}">${r.estado}</span></td>
         <td style="white-space:nowrap">${r.estado !== 'Cobrado' ? `<button class="btn sm ol" data-a="cobrar" data-v="${r.c.id}">Marcar cobrado</button>` : `<button class="btn sm ol" style="color:var(--mut)" data-a="descobrar" data-v="${r.c.id}">Deshacer</button>`}</td></tr>`).join('') || '<tr><td colspan="6" class="note">No hay comercios en este estado.</td></tr>'}
       </tbody></table></div></section>
-    ${perfiles ? `<section class="card box"><h2>Usuarios</h2><p class="note" style="margin:0">Para dar de alta un usuario: en Supabase entrá a <b>Authentication → Users → Add user</b>, poné su email y una contraseña y marcá “Auto Confirm User”. Después aparece acá y le asignás su comercio.</p>
-      <div class="tw"><table class="t" style="min-width:520px"><thead><tr><th>Email</th><th>Rol</th><th>Comercio</th></tr></thead><tbody>
-      ${perfiles.map(u => `<tr><th>${esc(u.email)}</th><td><span class="tag ${u.rol === 'admin' ? 'bl' : 'gr'}">${u.rol === 'admin' ? 'Administración' : 'Comercio'}</span></td><td>${u.rol === 'admin' ? '—' : `<select data-a="asignar" data-v="${u.id}" aria-label="Comercio de ${esc(u.email)}" style="height:40px;border-radius:10px;border:1px solid var(--line2);padding:0 8px"><option value="">Sin asignar</option>${cs.map(c => `<option value="${c.id}" ${u.comercio_id === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>`}</td></tr>`).join('')}
-      </tbody></table></div></section>` : ''}
+    ${REAL && perfiles && perfiles.some(u => u.rol !== 'admin' && !u.comercio_id) ? `<div class="demo">Hay usuarios sin comercio asignado. <a href="#/admin/usuarios" style="font-weight:700">Asignalos en Usuarios</a>.</div>` : ''}
   </div></div>`;
+}
+
+// ---------- Administración: comercios, productos, anuncios y usuarios ----------
+const FORMAS = { bid:'Bidón', bot:'Botella', spr:'Spray', caja:'Caja', bolsa:'Bolsa' };
+const ESPACIOS = { banner:'Banner del barrio', destacado:'Destacado en rubro', promo:'Promo del día' };
+const slug = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '').slice(0, 24) || 'item';
+const saveDemo = () => store.set('demo-db', COMERCIOS);
+const hNum = (h, m) => Number(h) + (m ? Number(m) / 60 : 0);
+function parseHoras(t) {
+  const out = []; const re = /(\d{1,2})(?:[:.](\d{2}))?\s*(?:a|-|–|hasta)\s*(\d{1,2})(?:[:.](\d{2}))?/gi; let m;
+  while ((m = re.exec(t || ''))) { const a = hNum(m[1], m[2]), b = hNum(m[3], m[4]); if (a < b && b <= 24) out.push([a, b]); }
+  return out;
+}
+const fmtH = x => Math.floor(x) + (x % 1 ? ':' + String(Math.round(x % 1 * 60)).padStart(2, '0') : '');
+const formatHoras = r => (r || []).map(([a, b]) => `${fmtH(a)} a ${fmtH(b)}`).join(', ');
+function adminTabs(on) {
+  const t = (h, k, txt) => `<a href="${h}" class="chip ${on === k ? 'on' : ''}" style="display:inline-flex;align-items:center;${on === k ? 'background:var(--ink);border-color:var(--ink)' : ''}" ${on === k ? 'aria-current="page"' : ''}>${txt}</a>`;
+  return `<nav class="row" style="gap:8px;flex-wrap:wrap" aria-label="Secciones">${t('#/admin', 'res', 'Resumen')}${t('#/admin/comercios', 'com', 'Comercios')}${t('#/admin/anuncios', 'anu', 'Anuncios')}${t('#/admin/usuarios', 'usu', 'Usuarios')}</nav>`;
+}
+const demoNote = () => REAL ? '' : '<div class="demo">Demo: los cambios quedan guardados solo en este dispositivo. <button class="btn sm ol" data-a="restaurar" style="margin-left:6px">Volver a los datos de ejemplo</button></div>';
+// Datos para las pantallas de administración
+function adminDatos() {
+  if (!REAL) return { v: { comercios: COMERCIOS, anuncios: COMERCIOS.flatMap(c => c.anuncios.map((a, i) => ({ ...a, id: c.id + ':' + i, comercio_id: c.id, mes: ui.mes }))), perfiles: null } };
+  return obtener('admin:' + ui.mes, () => cargarAdmin(ui.mes));
+}
+async function cargarComercio(id) {
+  const [a, b] = await Promise.all([sb.from('comercios').select('*').eq('id', id).single(), sb.from('productos').select('*').eq('comercio_id', id).order('orden')]);
+  if (a.error) throw a.error; if (b.error) throw b.error;
+  return { c: { ...fromDb(a.data, []), stats: a.data.stats }, productos: b.data.map(p => ({ ...p, p: Number(p.p), off: p.off == null ? null : Number(p.off) })) };
+}
+
+function viewAdminComercios() {
+  if (REAL) { const g = guard(true); if (g) return g; }
+  const d = adminDatos(); if (!d.v) return estadoCarga('Administración', d);
+  const cs = d.v.comercios;
+  return `<div>${panelTop('Administración')}<div class="pw">${demoNote()}${adminTabs('com')}
+    <div class="row sp" style="flex-wrap:wrap;gap:10px"><h1 style="font-size:26px;font-weight:800">Comercios</h1><a class="btn" href="#/admin/comercio/nuevo">+ Nuevo comercio</a></div>
+    <section class="card box"><div class="tw"><table class="t" style="min-width:680px"><thead><tr><th>Comercio</th><th>Rubro</th><th>Plan</th><th>WhatsApp</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${cs.map(c => `<tr><th><span class="row" style="gap:10px"><span class="av" style="width:36px;height:36px;font-size:15px;border-radius:10px;background:${esc(c.color)}">${esc(c.nombre[0])}</span>${esc(c.nombre)}</span></th><td>${esc(c.rubro)}</td>
+      <td><span class="tag ${c.plan === 'completo' ? 'ok' : 'ad'}">${c.plan === 'completo' ? 'Completo' : 'Publicidad'}</span></td><td>${c.whatsapp ? esc(c.whatsapp) : '<span class="sub">Sin cargar</span>'}</td>
+      <td><span class="tag ${c.activo === false ? 'gr' : 'ok'}">${c.activo === false ? 'Pausado' : 'Visible'}</span></td>
+      <td style="white-space:nowrap"><a class="btn sm ol" href="#/admin/comercio/${c.id}">Editar</a> <button class="btn sm ol" data-a="pausar" data-v="${c.id}" data-on="${c.activo === false ? '1' : '0'}">${c.activo === false ? 'Activar' : 'Pausar'}</button></td></tr>`).join('')}
+    </tbody></table></div><p class="note" style="margin:0">Un comercio pausado deja de aparecer para los vecinos, pero sus datos, pedidos y cobros quedan guardados.</p></section>
+  </div></div>`;
+}
+
+function viewAdminComercio(id) {
+  if (REAL) { const g = guard(true); if (g) return g; }
+  const nuevo = id === 'nuevo';
+  let c, productos;
+  if (nuevo) { c = { id:'', nombre:'', rubro:RUBROS[0], plan:'publicidad', color:'#0F766E', dist:'', destacado:false, desc:'', whatsapp:'', direccion:'', horas:{ lv:[[9,19]], sab:[[9,13]], dom:[] }, envio:null, promos:[], banner:null, activo:true }; productos = []; }
+  else if (REAL) { const d = obtener('com:' + id, () => cargarComercio(id)); if (!d.v) return estadoCarga('Administración', d); c = d.v.c; productos = d.v.productos; }
+  else { c = byId(id); if (!c) return panelMsg('Administración', 'No existe ese comercio.', '<a class="btn" href="#/admin/comercios">Volver</a>'); productos = c.productos.map(p => ({ ...p, activo: p.activo !== false })); }
+  const e = c.envio || { costo:1500, gratisDesde:30000, demora:'en el día' };
+  const inp = (n, l, v, extra = '') => `<label class="f">${l}<input name="${n}" value="${esc(v ?? '')}" ${extra}></label>`;
+  const promos = [...(c.promos || []), { badge:'', titulo:'', cuando:'' }];
+  return `<div>${panelTop('Administración')}<div class="pw" style="max-width:900px">${demoNote()}${adminTabs('com')}
+    <div class="row" style="gap:10px"><a href="#/admin/comercios" class="ib l" aria-label="Volver a comercios">${ic('back', 22)}</a><h1 style="font-size:26px;font-weight:800">${nuevo ? 'Nuevo comercio' : esc(c.nombre)}</h1></div>
+    <form id="fcomercio" data-v="${esc(c.id)}" class="card box">
+      <h2>Datos del comercio</h2>
+      <div class="grid" style="gap:12px">
+        ${inp('nombre', 'Nombre', c.nombre, 'required maxlength="60"')}
+        <label class="f">Rubro<select name="rubro">${[...new Set([...RUBROS, c.rubro])].map(r => `<option ${r === c.rubro ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
+        <label class="f">Plan<select name="plan"><option value="publicidad" ${c.plan === 'publicidad' ? 'selected' : ''}>Publicidad (${money(PLATAFORMA.precios.publicidad)}/mes)</option><option value="completo" ${c.plan === 'completo' ? 'selected' : ''}>Completo (${money(PLATAFORMA.precios.completo)}/mes + 8 %)</option></select></label>
+        ${inp('whatsapp', 'WhatsApp (549 + área sin 0 + número sin 15)', c.whatsapp, 'inputmode="numeric" pattern="[0-9]{10,15}" placeholder="5491123456789"')}
+        ${inp('direccion', 'Dirección', c.direccion, 'maxlength="120"')}
+        ${inp('dist', 'Distancia que se muestra', c.dist, 'placeholder="400 m" maxlength="20"')}
+        <label class="f">Color<input name="color" type="color" value="${esc(c.color)}" style="padding:4px"></label>
+        <label class="f" style="flex-direction:row;align-items:center;gap:10px;margin-top:22px"><input name="activo" type="checkbox" ${c.activo === false ? '' : 'checked'} style="width:22px;height:22px">Visible para los vecinos</label>
+      </div>
+      <label class="f">Descripción<textarea name="descripcion" maxlength="300" style="height:80px;padding:10px 12px">${esc(c.desc)}</textarea></label>
+      <h2 style="margin-top:6px">Horarios</h2><p class="note" style="margin:0">Escribí los rangos así: <b>9 a 13, 16:30 a 20</b>. Dejalo vacío si cierra ese día.</p>
+      <div class="grid" style="gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${inp('h_lv', 'Lunes a viernes', formatHoras(c.horas.lv))}${inp('h_sab', 'Sábados', formatHoras(c.horas.sab))}${inp('h_dom', 'Domingos', formatHoras(c.horas.dom))}</div>
+      <h2 style="margin-top:6px">Envío <span class="sub" style="font-weight:400">(solo plan Completo)</span></h2>
+      <div class="grid" style="gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${inp('envio_costo', 'Costo de envío ($)', e.costo, 'type="number" min="0"')}${inp('envio_gratis', 'Envío gratis desde ($)', e.gratisDesde, 'type="number" min="0"')}${inp('envio_demora', 'Demora', e.demora, 'maxlength="30"')}</div>
+      <h2 style="margin-top:6px">Promos</h2><p class="note" style="margin:0">Aparecen en su ficha y en “Promos del barrio”. Para borrar una, dejá vacío el título.</p>
+      ${promos.map((p, i) => `<div class="grid" style="gap:8px;grid-template-columns:90px 1fr 1fr">${inp('pb' + i, 'Etiqueta', p.badge, 'maxlength="8" placeholder="-20%"')}${inp('pt' + i, 'Título', p.titulo, 'maxlength="60"')}${inp('pc' + i, 'Cuándo', p.cuando, 'maxlength="60" placeholder="Hasta el domingo"')}</div>`).join('')}
+      <input type="hidden" name="npromos" value="${promos.length}">
+      <button class="btn" type="submit">${nuevo ? 'Crear comercio' : 'Guardar cambios'}</button>
+    </form>
+    ${!nuevo && c.plan === 'completo' ? `<section class="card box"><h2>Productos</h2><p class="note" style="margin:0">El comercio también puede cambiar precios y pausar productos desde su panel.</p>
+      ${[...productos, null].map(p => prodForm(c.id, p)).join('')}</section>` : (!nuevo ? '<p class="note">Para cargar productos, pasá el comercio al plan Completo y guardá.</p>' : '')}
+  </div></div>`;
+}
+function prodForm(cid, p) {
+  const n = !p; p = p || { id:'', n:'', s:'', c:'', p:'', f:'bot', col:'#7DD3FC', min:'', off:'', activo:true };
+  const i = (k, l, v, x = '') => `<label class="f" style="font-size:12px">${l}<input name="${k}" value="${esc(v ?? '')}" ${x}></label>`;
+  return `<form class="fprod card" data-c="${esc(cid)}" data-v="${esc(p.id)}" style="padding:12px;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));align-items:end;${n ? 'border-style:dashed' : ''}">
+    ${i('n', n ? 'Nuevo producto' : 'Producto', p.n, 'required maxlength="60"')}${i('s', 'Presentación', p.s, 'maxlength="30" placeholder="Bidón 5L"')}${i('c', 'Categoría', p.c, 'maxlength="30"')}${i('p', 'Precio ($)', p.p, 'type="number" min="0" required')}
+    <label class="f" style="font-size:12px">Envase<select name="f">${Object.entries(FORMAS).map(([k, v]) => `<option value="${k}" ${p.f === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label class="f" style="font-size:12px">Color<input name="col" type="color" value="${esc(p.col)}" style="padding:4px"></label>
+    ${i('min', 'Desc. desde (u.)', p.min, 'type="number" min="2"')}${i('off', 'Desc. (%)', p.off ? Math.round(p.off * 100) : '', 'type="number" min="1" max="90"')}
+    <label class="f" style="font-size:12px;flex-direction:row;align-items:center;gap:8px;height:48px"><input name="activo" type="checkbox" ${p.activo === false ? '' : 'checked'} style="width:22px;height:22px">A la venta</label>
+    <div class="row" style="gap:6px"><button class="btn sm" type="submit">${n ? 'Agregar' : 'Guardar'}</button>${n ? '' : `<button class="btn sm ol" type="button" style="color:#991B1B" data-a="delprod" data-c="${esc(cid)}" data-v="${esc(p.id)}" aria-label="Borrar ${esc(p.n)}">Borrar</button>`}</div>
+  </form>`;
+}
+
+function viewAdminAnuncios() {
+  if (REAL) { const g = guard(true); if (g) return g; }
+  const d = adminDatos(); if (!d.v) return estadoCarga('Administración', d);
+  const { comercios: cs, anuncios: an } = d.v, nom = id => (cs.find(c => c.id === id) || { nombre:id }).nombre;
+  const mk = ui.mes, [yy, mm] = mk.split('-').map(Number), dias = new Date(yy, mm, 0).getDate();
+  const usados = { banner: an.filter(a => a.espacio === 'banner').length, destacado: an.filter(a => a.espacio === 'destacado').length, promo: an.filter(a => a.espacio === 'promo').reduce((s, a) => s + Number(a.dias || 0), 0) };
+  const cap = { banner: PLATAFORMA.lugares.banner, destacado: PLATAFORMA.lugares.destacado, promo: dias };
+  return `<div>${panelTop('Administración', selMes())}<div class="pw">${demoNote()}${adminTabs('anu')}
+    <h1 style="font-size:26px;font-weight:800">Anuncios de ${esc(REAL ? mesNombre(ui.mes) : MES.nombre)}</h1>
+    <div class="kpis">${Object.keys(ESPACIOS).map(k => `<div class="card kpi"><span class="sub">${ESPACIOS[k]} · ${money(PLATAFORMA.precios[k === 'promo' ? 'promoDia' : k])}${k === 'promo' ? '/día' : '/mes'}</span><b>${usados[k]} de ${cap[k]}</b><span class="sub">Quedan ${Math.max(0, cap[k] - usados[k])} ${k === 'promo' ? 'días' : 'lugares'}</span></div>`).join('')}</div>
+    <form id="fanuncio" class="card box"><h2>Cargar un anuncio vendido</h2>
+      <div class="grid" style="gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+        <label class="f">Comercio<select name="comercio_id" required>${cs.filter(c => c.activo !== false).map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('')}</select></label>
+        <label class="f">Espacio<select name="espacio">${Object.entries(ESPACIOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+        <label class="f">Texto del anuncio<input name="titulo" required maxlength="60" placeholder="2x1 en facturas de 8 a 10 h"></label>
+        <label class="f">Texto secundario (banner)<input name="sub" maxlength="70" placeholder="Solo mostrando la app"></label>
+        <label class="f">Hasta (fecha)<input name="hasta" maxlength="10" placeholder="31/12"></label>
+        <label class="f">Días (promo del día)<input name="dias" type="number" min="1" max="31" value="1"></label>
+      </div>
+      <p class="note" style="margin:0">El banner y el destacado se muestran en la app apenas los cargás, y se cobran en la factura del mes del comercio.</p>
+      <button class="btn" type="submit" style="align-self:flex-start">Cargar anuncio</button></form>
+    <section class="card box"><h2>Anuncios del mes</h2>${an.length ? `<div class="tw"><table class="t" style="min-width:640px"><thead><tr><th>Anuncio</th><th>Comercio</th><th>Espacio</th><th class="r">Vistas</th><th class="r">Clics</th><th class="r">Precio</th><th></th></tr></thead><tbody>
+      ${an.map(a => `<tr><th>${esc(a.titulo)}<div class="sub" style="font-weight:400">${a.espacio === 'promo' ? a.dias + ' días' : a.hasta ? 'Hasta el ' + esc(a.hasta) : ''}</div></th><td>${esc(nom(a.comercio_id))}</td><td><span class="tag ad">${ESPACIOS[a.espacio]}</span></td><td class="r">${Number(a.vistas || 0).toLocaleString('es-AR')}</td><td class="r">${a.clics || 0}</td><td class="r" style="font-weight:600">${money(costoAnuncio(a))}</td><td><button class="btn sm ol" style="color:#991B1B" data-a="delanuncio" data-v="${esc(a.id)}" data-c="${esc(a.comercio_id)}" data-e="${a.espacio}">Quitar</button></td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="note" style="margin:0">No hay anuncios cargados este mes.</p>'}</section>
+  </div></div>`;
+}
+
+function viewAdminUsuarios() {
+  if (!REAL) return `<div>${panelTop('Administración')}<div class="pw">${demoNote()}${adminTabs('usu')}<div class="card box"><h2>Usuarios</h2><p style="margin:0">Los usuarios se activan cuando conectemos la base de datos (Supabase). Ahí vas a poder crear el usuario de cada comercio desde acá, asignarle su comercio y cambiarle la contraseña.</p></div></div></div>`;
+  const g = guard(true); if (g) return g;
+  const d = adminDatos(); if (!d.v) return estadoCarga('Administración', d);
+  const { comercios: cs, perfiles } = d.v;
+  return `<div>${panelTop('Administración')}<div class="pw">${adminTabs('usu')}
+    <h1 style="font-size:26px;font-weight:800">Usuarios</h1>
+    <form id="fusuario" class="card box"><h2>Crear usuario para un comercio</h2>
+      <div class="grid" style="gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+        <label class="f">Email<input name="email" type="email" required autocomplete="off"></label>
+        <label class="f">Contraseña inicial<input name="clave" type="text" required minlength="8" autocomplete="off" placeholder="Mínimo 8 caracteres"></label>
+        <label class="f">Comercio<select name="comercio_id"><option value="">Sin asignar</option>${cs.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('')}</select></label>
+      </div>
+      <p class="note" style="margin:0">Pasale el email y la contraseña al comercio por WhatsApp. Puede cambiarla después con “Olvidé mi contraseña”.</p>
+      <button class="btn" type="submit" style="align-self:flex-start">Crear usuario</button></form>
+    <section class="card box"><h2>Usuarios creados</h2><div class="tw"><table class="t" style="min-width:600px"><thead><tr><th>Email</th><th>Rol</th><th>Comercio</th><th></th></tr></thead><tbody>
+      ${perfiles.map(u => `<tr><th>${esc(u.email)}</th><td><span class="tag ${u.rol === 'admin' ? 'bl' : 'gr'}">${u.rol === 'admin' ? 'Administración' : 'Comercio'}</span></td><td>${u.rol === 'admin' ? '—' : `<select data-a="asignar" data-v="${u.id}" aria-label="Comercio de ${esc(u.email)}" style="height:40px;border-radius:10px;border:1px solid var(--line2);padding:0 8px"><option value="">Sin asignar</option>${cs.map(c => `<option value="${c.id}" ${u.comercio_id === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>`}</td>
+        <td>${u.rol === 'admin' ? '' : `<button class="btn sm ol" data-a="clave" data-v="${u.id}" data-e="${esc(u.email)}">Nueva contraseña</button>`}</td></tr>`).join('')}
+    </tbody></table></div></section>
+  </div></div>`;
+}
+
+// Guardar cambios
+async function fnError(error) { try { const j = await error.context.json(); return j.error || error.message; } catch (e) { return error.message; } }
+async function guardarComercio(f) {
+  const fd = Object.fromEntries(new FormData(f)), id0 = f.dataset.v, n = Number(fd.npromos) || 0, promos = [];
+  for (let i = 0; i < n; i++) if ((fd['pt' + i] || '').trim()) promos.push({ badge: (fd['pb' + i] || '').trim() || 'Promo', titulo: fd['pt' + i].trim(), cuando: (fd['pc' + i] || '').trim() });
+  const row = { nombre: fd.nombre.trim(), rubro: fd.rubro, plan: fd.plan, color: fd.color, dist: fd.dist.trim(), descripcion: fd.descripcion.trim(), whatsapp: fd.whatsapp.replace(/\D/g, ''), direccion: fd.direccion.trim(),
+    horas: { lv: parseHoras(fd.h_lv), sab: parseHoras(fd.h_sab), dom: parseHoras(fd.h_dom) }, activo: !!fd.activo, promos,
+    envio: fd.plan === 'completo' ? { costo: Number(fd.envio_costo) || 0, gratisDesde: Number(fd.envio_gratis) || 0, demora: fd.envio_demora.trim() || 'en el día' } : null };
+  let id = id0;
+  if (!id) { const base = slug(row.nombre); id = base; let k = 2; while ((REAL ? (datos.v && datos.v.comercios || COMERCIOS) : COMERCIOS).some(c => c.id === id)) id = base + k++; }
+  if (REAL) {
+    const { error } = id0 ? await sb.from('comercios').update(row).eq('id', id) : await sb.from('comercios').insert({ ...row, id });
+    if (error) return toast('No se pudo guardar: ' + error.message);
+    cargarCatalogo();
+  } else {
+    const c = byId(id) || { id, destacado:false, banner:null, stats:{ vistas:0, wa:0, llegar:0, llamadas:0 }, anuncios:[], productos:[], cobrado:false };
+    Object.assign(c, row, { desc: row.descripcion }); if (!byId(id)) COMERCIOS.push(c); saveDemo();
+  }
+  toast(id0 ? 'Cambios guardados' : 'Comercio creado'); datos = { key:null };
+  if (!id0) location.hash = '#/admin/comercio/' + id; else render();
+}
+async function guardarProducto(f) {
+  const fd = Object.fromEntries(new FormData(f)), cid = f.dataset.c, id0 = f.dataset.v;
+  const row = { n: fd.n.trim(), s: fd.s.trim(), c: fd.c.trim(), p: Math.max(0, Number(fd.p) || 0), f: fd.f, col: fd.col, min: fd.min ? Number(fd.min) : null, off: fd.off ? Number(fd.off) / 100 : null, activo: !!fd.activo };
+  if ((row.min == null) !== (row.off == null)) return toast('Para el descuento completá las dos cosas: desde cuántas unidades y el %');
+  const existentes = REAL ? (datos.v && datos.v.productos || []) : byId(cid).productos;
+  let id = id0; if (!id) { const b = slug(row.n); id = b; let k = 2; while (existentes.some(p => p.id === id)) id = b + k++; }
+  if (REAL) {
+    const { error } = id0 ? await sb.from('productos').update(row).eq('comercio_id', cid).eq('id', id) : await sb.from('productos').insert({ ...row, id, comercio_id: cid, orden: existentes.length });
+    if (error) return toast('No se pudo guardar: ' + error.message);
+    recargar(); cargarCatalogo();
+  } else {
+    const ps = byId(cid).productos, p = ps.find(x => x.id === id); if (p) Object.assign(p, row); else ps.push({ ...row, id }); saveDemo(); render();
+  }
+  toast(id0 ? 'Producto guardado' : 'Producto agregado');
+}
+async function guardarAnuncio(f) {
+  const fd = Object.fromEntries(new FormData(f)), d = adminDatos().v, an = d ? d.anuncios : [];
+  const c = (d ? d.comercios : COMERCIOS).find(x => x.id === fd.comercio_id);
+  if (fd.espacio === 'banner' && an.filter(a => a.espacio === 'banner').length >= PLATAFORMA.lugares.banner) return toast('No quedan lugares de banner este mes');
+  if (fd.espacio === 'destacado' && an.some(a => a.espacio === 'destacado' && ((d.comercios.find(x => x.id === a.comercio_id) || {}).rubro === c.rubro))) return toast('Ya hay un destacado en ' + c.rubro + ' este mes');
+  const row = { comercio_id: fd.comercio_id, titulo: fd.titulo.trim(), espacio: fd.espacio, mes: ui.mes, hasta: fd.hasta.trim() || null, dias: fd.espacio === 'promo' ? Math.max(1, Number(fd.dias) || 1) : 0, vistas: 0, clics: 0 };
+  const extra = fd.espacio === 'banner' ? { banner: { titulo: row.titulo, sub: fd.sub.trim() } } : fd.espacio === 'destacado' ? { destacado: true } : null;
+  if (REAL) {
+    const { error } = await sb.from('anuncios').insert(row); if (error) return toast('No se pudo guardar: ' + error.message);
+    if (extra) await sb.from('comercios').update(extra).eq('id', row.comercio_id);
+    recargar(); cargarCatalogo();
+  } else {
+    const cc = byId(row.comercio_id); cc.anuncios.push(row); if (extra) Object.assign(cc, extra); saveDemo(); render();
+  }
+  toast('Anuncio cargado');
+}
+async function quitarAnuncio(id, cid, esp) {
+  if (!confirm('¿Quitar este anuncio? Deja de cobrarse en la factura del mes.')) return;
+  let quedan;
+  if (REAL) {
+    const { error } = await sb.from('anuncios').delete().eq('id', id); if (error) return toast('No se pudo quitar: ' + error.message);
+    quedan = datos.v.anuncios.filter(a => String(a.id) !== String(id) && a.comercio_id === cid && a.espacio === esp).length;
+    if (!quedan && esp !== 'promo') await sb.from('comercios').update(esp === 'banner' ? { banner: null } : { destacado: false }).eq('id', cid);
+    recargar(); cargarCatalogo();
+  } else {
+    const c = byId(cid), i = Number(String(id).split(':')[1]); c.anuncios.splice(i, 1);
+    if (!c.anuncios.some(a => a.espacio === esp) && esp !== 'promo') { if (esp === 'banner') c.banner = null; else c.destacado = false; }
+    saveDemo(); render();
+  }
+  toast('Anuncio quitado');
 }
 
 // ---------- Carrito y pedido ----------
@@ -748,7 +957,7 @@ function render(keepSheet) {
   else if (r === 'pedidos') html = viewPedidos();
   else if (r === 'comercios') html = viewComercios();
   else if (r === 'panel') html = viewPanel();
-  else if (r === 'admin') html = viewAdmin();
+  else if (r === 'admin') { const sub = h.split('/'); html = id === 'comercios' ? viewAdminComercios() : id === 'comercio' ? viewAdminComercio(sub[2] || 'nuevo') : id === 'anuncios' ? viewAdminAnuncios() : id === 'usuarios' ? viewAdminUsuarios() : viewAdmin(); }
   else if (r === 'ingresar') html = viewLogin();
   else if (r === 'clave') html = viewClave();
   else html = viewHome();
@@ -781,6 +990,16 @@ document.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, fd = Object.fromEntries(new FormData(f)), btn = f.querySelector('[type=submit]');
   if (f.id === 'fpedido') return enviarPedido(f);
+  if (f.id === 'fcomercio') { btn.disabled = true; await guardarComercio(f); btn.disabled = false; return; }
+  if (f.classList.contains('fprod')) { btn.disabled = true; await guardarProducto(f); btn.disabled = false; return; }
+  if (f.id === 'fanuncio') { btn.disabled = true; await guardarAnuncio(f); btn.disabled = false; return; }
+  if (f.id === 'fusuario') {
+    btn.disabled = true; btn.textContent = 'Creando…';
+    const { data, error } = await sb.functions.invoke('crear-usuario', { body: { accion: 'crear', email: fd.email.trim(), password: fd.clave, comercio_id: fd.comercio_id || null } });
+    btn.disabled = false; btn.textContent = 'Crear usuario';
+    if (error) return toast('No se pudo crear: ' + await fnError(error));
+    toast('Usuario creado: ' + fd.email.trim()); f.reset(); recargar(); return;
+  }
   if (f.id === 'flogin') {
     btn.disabled = true; btn.textContent = 'Ingresando…';
     const { error } = await sb.auth.signInWithPassword({ email: fd.email.trim(), password: fd.clave });
@@ -831,6 +1050,27 @@ document.addEventListener('click', async e => {
     case 'print': print(); break;
     case 'install': install(); break;
     case 'reintentar': recargar(); break;
+    case 'pausar': {
+      const activo = el.dataset.on === '1';
+      if (!activo && !confirm('¿Pausar este comercio? Deja de aparecer para los vecinos.')) break;
+      if (REAL) { const { error } = await sb.from('comercios').update({ activo }).eq('id', v); if (error) { toast('No se pudo: ' + error.message); break; } recargar(); cargarCatalogo(); }
+      else { byId(v).activo = activo; saveDemo(); render(); }
+      toast(activo ? 'Comercio visible' : 'Comercio pausado'); break; }
+    case 'delprod': {
+      if (!confirm('¿Borrar este producto?')) break;
+      const cid = el.dataset.c;
+      if (REAL) { const { error } = await sb.from('productos').delete().eq('comercio_id', cid).eq('id', v); if (error) { toast('No se pudo borrar: ' + error.message); break; } recargar(); cargarCatalogo(); }
+      else { const c = byId(cid); c.productos = c.productos.filter(p => p.id !== v); saveDemo(); render(); }
+      toast('Producto borrado'); break; }
+    case 'delanuncio': await quitarAnuncio(v, el.dataset.c, el.dataset.e); break;
+    case 'clave': {
+      const nueva = prompt('Nueva contraseña para ' + el.dataset.e + ' (mínimo 8 caracteres):'); if (!nueva) break;
+      if (nueva.length < 8) { toast('Tiene que tener al menos 8 caracteres'); break; }
+      const { error } = await sb.functions.invoke('crear-usuario', { body: { accion: 'clave', id: v, password: nueva } });
+      toast(error ? 'No se pudo cambiar: ' + await fnError(error) : 'Contraseña cambiada. Pasásela al comercio.'); break; }
+    case 'restaurar':
+      if (!confirm('¿Volver a los datos de ejemplo? Se pierden los cambios hechos en esta demo.')) break;
+      store.set('demo-db', null); COMERCIOS = JSON.parse(JSON.stringify(DEMO_INICIAL)); render(); toast('Datos de ejemplo restaurados'); break;
     case 'logout': await sb.auth.signOut(); sesion = null; perfil = null; datos = { key:null }; location.hash = '#/ingresar'; render(); break;
     case 'olvide': {
       const email = (document.querySelector('#flogin [name=email]') || {}).value;
@@ -871,7 +1111,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && sheetShop) { closeS
 
 // ---------- Arranque ----------
 async function iniciar() {
-  if (!REAL) { cargando = false; render(); return; }
+  if (!REAL) { const d = store.get('demo-db', null); if (Array.isArray(d) && d.length) COMERCIOS = d; cargando = false; render(); return; }
   const cache = store.get('catalogo', null); COMERCIOS = Array.isArray(cache) ? cache : [];
   render();
   try {

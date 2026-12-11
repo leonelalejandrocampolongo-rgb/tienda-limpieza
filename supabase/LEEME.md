@@ -10,11 +10,16 @@
    ```
 
 5. **Pasar los datos de conexión:** en **Project Settings → API** copiá la **Project URL** y la clave **anon public**. Esas dos van en `index.html`, en `const SUPABASE = { url: '', anonKey: '' }`. La clave **service_role** no se comparte ni se pone en la página, nunca.
-6. **Dirección de la app:** en **Authentication → URL Configuration**, poné en **Site URL** la dirección de la app (`https://leonelalejandrocampolongo-rgb.github.io/tienda-limpieza/`), así funcionan los emails de "Olvidé mi contraseña".
+6. **Función para crear usuarios desde tu panel:** en **Edge Functions → Deploy a new function → Via Editor**, poné de nombre `crear-usuario`, borrá el código de ejemplo, pegá todo `functions/crear-usuario/index.ts` y tocá **Deploy**.
+7. **Que nadie se registre solo:** en **Authentication → Sign In / Providers**, desactivá **Allow new users to sign up**. Los usuarios los creás vos desde el panel.
+8. **Dirección de la app:** en **Authentication → URL Configuration**, poné en **Site URL** la dirección de la app (`https://leonelalejandrocampolongo-rgb.github.io/tienda-limpieza/`), así funcionan los emails de "Olvidé mi contraseña".
 
-## Dar de alta un comercio
-1. Cargá el comercio en **Table Editor → comercios** (y sus productos en **productos** si tiene plan Completo).
-2. Creá su usuario en **Authentication → Users → Add user** (email y contraseña, con "Auto Confirm User").
-3. Entrá a la app en `#/ingresar` con tu usuario de administrador y, en **Usuarios**, asignale su comercio.
+## Dar de alta un comercio (todo desde la app)
+Entrá a la app en **Comercios → Ingresar a mi panel** con tu usuario de administrador:
+1. **Comercios → + Nuevo comercio:** cargás nombre, rubro, plan, WhatsApp, horarios, envío y promos. Si tiene plan Completo, después le cargás los productos.
+2. **Anuncios:** cargás los espacios que te compró (banner, destacado, promo del día). Se muestran en la app al momento.
+3. **Usuarios → Crear usuario:** email, contraseña inicial y su comercio. Le pasás los datos por WhatsApp.
+
+Para dar de baja un comercio, tocá **Pausar**: deja de verse, pero sus datos quedan.
 
 Cada comercio ve solo sus pedidos, sus anuncios y su factura, y puede cambiar sus precios y pausar productos. Solo el administrador ve el panel de la plataforma y marca los cobros.

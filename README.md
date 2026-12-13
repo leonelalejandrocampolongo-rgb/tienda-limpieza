@@ -1,6 +1,6 @@
 # AcáNomás (prototipo PWA)
 
-Plataforma de comercios de un barrio con publicidad zonal. Antes era la tienda "Limpito", que ahora es uno de los comercios.
+Plataforma de comercios de un barrio con publicidad zonal. Antes era la tienda "Limpito" (hoy DistRe), que ahora es uno de los comercios.
 
 - **Vecinos:** buscan comercios y promos, escriben por WhatsApp y, en los comercios con plan Completo, arman un pedido que se envía por WhatsApp.
 - **Comercios:** plan Publicidad (ficha + promos) o plan Completo (además tienda online, abono + 6 % de las ventas).

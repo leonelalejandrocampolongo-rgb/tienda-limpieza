@@ -181,7 +181,7 @@ const PCT = () => String(Math.round(PLATAFORMA.comision * 1000) / 10).replace('.
 const RUBROS = ['Almacén','Limpieza','Panadería','Verdulería','Ferretería','Mascotas','Belleza'];
 const H = (lv, sab, dom) => ({ lv, sab, dom }); // horarios: listas de [abre, cierra] en horas
 let COMERCIOS = [
-  { id:'limpito', pago:'promo', pagoDesde:mesRel(0), nombre:'Limpito', rubro:'Limpieza', plan:'completo', color:'#0284C7', dist:'400 m', destacado:true,
+  { id:'limpito', pago:'promo', pagoDesde:mesRel(0), nombre:'DistRe', rubro:'Limpieza', plan:'completo', color:'#0284C7', dist:'400 m', destacado:true,
     desc:'Bidones de 5 L, sueltos y combos. Entrega el mismo día en el barrio.', whatsapp:'', direccion:'Av. Ejemplo 1234',
     horas:H([[9,19]],[[9,13]],[]), envio:{ costo:1500, gratisDesde:30000, demora:'1 a 3 h' },
     promos:[{ badge:'-20%', titulo:'Lavandina 5L a $4.700', cuando:'Hasta el domingo' }],

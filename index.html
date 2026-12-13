@@ -736,7 +736,7 @@ function viewAdminComercios() {
     ${cs.map(c => `<tr><th><span class="row" style="gap:10px"><span class="av" style="width:36px;height:36px;font-size:15px;border-radius:10px;background:${esc(c.color)}">${esc(c.nombre[0])}</span>${esc(c.nombre)}</span></th><td>${esc(c.rubro)}</td>
       <td><span class="tag ${c.plan === 'completo' ? 'ok' : 'ad'}">${c.plan === 'completo' ? 'Completo' : 'Publicidad'}</span></td><td>${c.whatsapp ? esc(c.whatsapp) : '<span class="sub">Sin cargar</span>'}</td>
       <td><span class="tag ${c.activo === false ? 'gr' : 'ok'}">${c.activo === false ? 'Pausado' : 'Visible'}</span></td>
-      <td style="white-space:nowrap"><a class="btn sm ol" href="#/admin/comercio/${c.id}">Editar</a> <button class="btn sm ol" data-a="pausar" data-v="${c.id}" data-on="${c.activo === false ? '1' : '0'}">${c.activo === false ? 'Activar' : 'Pausar'}</button></td></tr>`).join('')}
+      <td style="white-space:nowrap"><a class="btn sm ol" href="#/admin/comercio/${c.id}">Editar</a> <button class="btn sm ol" data-a="verpanel" data-v="${c.id}">Ver su panel</button> <button class="btn sm ol" data-a="pausar" data-v="${c.id}" data-on="${c.activo === false ? '1' : '0'}">${c.activo === false ? 'Activar' : 'Pausar'}</button></td></tr>`).join('')}
     </tbody></table></div><p class="note" style="margin:0">Un comercio pausado deja de aparecer para los vecinos, pero sus datos, pedidos y cobros quedan guardados.</p></section>
   </div></div>`;
 }
@@ -1089,6 +1089,7 @@ document.addEventListener('click', async e => {
     case 'print': print(); break;
     case 'install': install(); break;
     case 'reintentar': recargar(); break;
+    case 'verpanel': ui.verComo = v; location.hash = '#/panel'; break;
     case 'pausar': {
       const activo = el.dataset.on === '1';
       if (!activo && !confirm('¿Pausar este comercio? Deja de aparecer para los vecinos.')) break;

@@ -1,4 +1,4 @@
-# Conectar Cerquita a Supabase (paso a paso)
+# Conectar AcáNomás a Supabase (paso a paso)
 
 1. **Crear el proyecto:** entrá a supabase.com, creá una cuenta y un proyecto nuevo (región São Paulo, la más cercana). Guardá la contraseña de la base de datos en un lugar seguro.
 2. **Crear las tablas:** en el proyecto, abrí **SQL Editor → New query**, pegá todo el archivo `schema.sql` y tocá **Run**.

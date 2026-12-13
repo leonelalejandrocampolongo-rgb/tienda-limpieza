@@ -1,5 +1,5 @@
 -- =====================================================================
--- Cerquita: base de datos para Supabase
+-- AcáNomás: base de datos para Supabase
 -- Pegá todo este archivo en Supabase → SQL Editor → New query → Run.
 -- Se puede correr más de una vez: no borra datos que ya existan.
 -- =====================================================================
@@ -57,7 +57,7 @@ create table if not exists public.anuncios (
 create sequence if not exists public.pedido_seq start 1041;
 
 create table if not exists public.pedidos (
-  id          text primary key default ('CQ-' || nextval('public.pedido_seq')),
+  id          text primary key default ('AN-' || nextval('public.pedido_seq')),
   comercio_id text not null references public.comercios(id),
   fecha       timestamptz not null default now(),
   cliente     text not null,
@@ -201,6 +201,8 @@ end $$;
 alter table public.comercios      enable row level security;
 alter table public.productos      enable row level security;
 alter table public.anuncios       enable row level security;
+-- Número de pedido con el prefijo de la app (también actualiza bases creadas antes del cambio de nombre).
+alter table public.pedidos alter column id set default ('AN-' || nextval('public.pedido_seq'));
 alter table public.pedidos        enable row level security;
 alter table public.pedido_eventos enable row level security;
 alter table public.cobros         enable row level security;

@@ -1,4 +1,4 @@
-# Cerquita (prototipo PWA)
+# AcáNomás (prototipo PWA)
 
 Plataforma de comercios de un barrio con publicidad zonal. Antes era la tienda "Limpito", que ahora es uno de los comercios.
 
@@ -13,7 +13,7 @@ Plataforma de comercios de un barrio con publicidad zonal. Antes era la tienda "
 Todo está al principio del `<script>` de `index.html`: `PLATAFORMA` (barrio, comisión, precios) y `COMERCIOS` (cada comercio, su plan, WhatsApp, horarios, promos, anuncios y productos).
 
 ## Publicar cambios
-Cambiá `VERSION` en `sw.js` (por ejemplo `cerquita-v3`) en cada cambio, así los celulares con la app instalada reciben la versión nueva.
+Cambiá `VERSION` en `sw.js` (por ejemplo `acanomas-v7`) en cada cambio, así los celulares con la app instalada reciben la versión nueva.
 
 ## Pendiente
 Cobro online con Mercado Pago.

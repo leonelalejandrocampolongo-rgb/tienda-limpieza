@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Cerquita">
-<title>Cerquita · Comercios de tu barrio</title>
+<meta name="apple-mobile-web-app-title" content="AcáNomás">
+<title>AcáNomás · Comercios de tu barrio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -129,7 +129,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 <div id="root"></div>
 <div id="sheet" class="sheet" hidden></div>
 <div id="help" class="help" hidden role="dialog" aria-label="Cómo instalar la app">
-  <div style="flex:1"><b>Instalá Cerquita en tu celular</b><p id="helpT" class="note" style="margin:4px 0 0"></p></div>
+  <div style="flex:1"><b>Instalá AcáNomás en tu celular</b><p id="helpT" class="note" style="margin:4px 0 0"></p></div>
   <button id="helpX" class="ib l" aria-label="Cerrar">✕</button>
 </div>
 <div id="toast" class="toast" hidden></div>
@@ -140,7 +140,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 // Si whatsapp está vacío, el pedido abre WhatsApp para elegir el contacto (modo demo).
 // =====================================================================
 const PLATAFORMA = {
-  nombre: 'Cerquita',
+  nombre: 'AcáNomás',
   barrio: 'Villa Madero',
   proximamente: ['San Justo', 'Ramos Mejía'],
   comision: 0.06,   // comisión sobre ventas del plan Completo (0.06 = 6 %)
@@ -227,6 +227,7 @@ const money = v => '$' + Math.round(v).toLocaleString('es-AR');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const byId = id => COMERCIOS.find(c => c.id === id);
 const store = {
+  // El prefijo 'cerquita-' queda igual a propósito: así no se pierden carritos y pedidos guardados en los celulares.
   get(k, d) { try { const v = localStorage.getItem('cerquita-' + k); return v ? JSON.parse(v) : d; } catch(e) { return d; } },
   set(k, v) { try { localStorage.setItem('cerquita-' + k, JSON.stringify(v)); } catch(e) {} },
 };
@@ -296,7 +297,7 @@ function demoPedidos(c) {
     const t = calc(c, items, r() < .6 ? 'envio' : 'retiro');
     const dia = Math.max(1, Math.round(MES.hoy * (i + 1) / n));
     const est = i === n - 1 ? 'pendiente' : i === n - 2 ? 'en camino' : i === 3 ? 'cancelado' : 'entregado';
-    out.push({ id:'CQ-' + (1000 + i * 7 + c.id.length), comercio:c.id, fecha:new Date(MES.y, MES.m, dia, 10 + Math.floor(r()*8)).toISOString(),
+    out.push({ id:'AN-' + (1000 + i * 7 + c.id.length), comercio:c.id, fecha:new Date(MES.y, MES.m, dia, 10 + Math.floor(r()*8)).toISOString(),
       cliente:nombres[Math.floor(r()*nombres.length)], items, total:t.total, canal: r() < .55 ? 'mp' : 'wa', pago:'Efectivo', estado:est, demo:true });
   }
   return out;
@@ -926,7 +927,7 @@ function enviarPedido(form) {
   if (!REAL) {
     const t = calc(c, cart, entrega), n = store.get('seq', 1040) + 1; store.set('seq', n);
     const items = itemsReq.map(({ id, q }) => { const p = c.productos.find(x => x.id === id); return { q, n:p.n, s:p.s, linea:q * p.p }; });
-    return terminar({ id:'CQ-' + n, items, subtotal:t.sub, descuento:t.save, envio:t.ship, total:t.total }, null);
+    return terminar({ id:'AN-' + n, items, subtotal:t.sub, descuento:t.save, envio:t.ship, total:t.total }, null);
   }
   const btn = form.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Enviando pedido…';
   const w = window.open('about:blank', '_blank');
@@ -1099,7 +1100,7 @@ const howTo = () => {
   if (isIOS) return 'En iPhone: tocá <b>Compartir</b> (el cuadrado con la flecha) y elegí <b>Agregar a inicio</b>.';
   if (/samsungbrowser/i.test(ua)) return 'En Samsung Internet: menú <b>☰</b> → <b>Agregar página a</b> → <b>Pantalla de inicio</b>.';
   if (isAndroid) return 'Tocá el menú <b>⋮</b> arriba a la derecha y elegí <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>.';
-  return 'Buscá el ícono de instalar en la barra de direcciones, o el menú <b>⋮</b> → <b>Instalar Cerquita</b>.';
+  return 'Buscá el ícono de instalar en la barra de direcciones, o el menú <b>⋮</b> → <b>Instalar AcáNomás</b>.';
 };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
 addEventListener('appinstalled', () => { $('#help').hidden = true; toast('¡App instalada!'); render(); });

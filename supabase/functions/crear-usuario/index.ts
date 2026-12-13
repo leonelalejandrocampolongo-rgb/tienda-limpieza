@@ -1,4 +1,4 @@
-// Función de Supabase "crear-usuario": la usa el panel de administración de Cerquita
+// Función de Supabase "crear-usuario": la usa el panel de administración de AcáNomás
 // para crear el usuario de un comercio y para cambiarle la contraseña.
 // Solo funciona si quien la llama es administrador. La clave service_role la pone Supabase
 // automáticamente en el servidor: nunca está en la página.

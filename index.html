@@ -482,7 +482,7 @@ function viewHome() {
     <section class="sec"><div class="row sp"><h2>${ui.rubro === 'Todos' ? 'Comercios en ' + esc(PLATAFORMA.barrio) : esc(ui.rubro)}</h2><span class="sub">${list.length} comercio${list.length === 1 ? '' : 's'}</span></div>
       ${list.map(shopCard).join('') || `<p class="card note" style="padding:20px;text-align:center;margin:0">${cargando ? 'Cargando comercios…' : errorCarga ? 'No pudimos cargar los comercios. Revisá tu conexión y volvé a abrir la app.' : `No encontramos comercios con “${esc(ui.q)}”.`}</p>`}
     </section>
-    <a href="#/comercios" class="cta"><span style="font-size:13px;font-weight:600;color:#99F6E4">¿Tenés un comercio en el barrio?</span><span style="font-size:20px;font-weight:800;line-height:1.2">Aparecé en ${esc(PLATAFORMA.nombre)} y llegá a tus vecinos</span><span style="font-size:14px;color:#CCFBF1">Publicidad desde ${money(PLATAFORMA.precios.publicidad)}/mes · o vendé online con el plan Completo.</span><span class="btn" style="align-self:flex-start;margin-top:8px;background:#FDE68A;color:var(--brand2)">Sumar mi comercio</span></a>
+    <a href="#/comercios" class="cta"><span style="font-size:13px;font-weight:600;color:#99F6E4">¿Tenés un comercio en el barrio?</span><span style="font-size:20px;font-weight:800;line-height:1.2">Aparecé en ${esc(PLATAFORMA.nombre)} y llegá a tus vecinos</span><span style="font-size:14px;color:#CCFBF1">Publicidad desde ${money(PLATAFORMA.pagos.publicidad.trimestral.precio)} por trimestre · o vendé online con el plan Completo.</span><span class="btn" style="align-self:flex-start;margin-top:8px;background:#FDE68A;color:var(--brand2)">Sumar mi comercio</span></a>
   </main>${bottomNav('home')}</div>`;
 }
 

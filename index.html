@@ -144,14 +144,44 @@ const PLATAFORMA = {
   barrio: 'Villa Madero',
   proximamente: ['San Justo', 'Ramos Mejía'],
   comision: 0.06,   // comisión sobre ventas del plan Completo (0.06 = 6 %)
-  precios: { publicidad: 25000, completo: 15000, banner: 40000, destacado: 15000, promoDia: 3000 },
+  precios: { banner: 40000, destacado: 15000, promoDia: 3000 },
+  // Formas de pago de cada plan: precio y cada cuántos meses se cobra.
+  pagos: {
+    publicidad: { trimestral: { txt:'Trimestral', precio:25000, meses:3 } },
+    completo: {
+      promo:     { txt:'Promo primer trimestre', precio:40000, meses:3, unaVez:true },
+      mensual:   { txt:'Mensual', precio:30000, meses:1 },
+      semestral: { txt:'Semestral', precio:95000, meses:6 },
+    },
+  },
   lugares: { banner: 3, destacado: 8 },
 };
-const PCT = () => String(Math.round(PLATAFORMA.comision * 1000) / 10).replace('.', ',') + ' %';
+const mesRel = n => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const mesesEntre = (a, b) => { const [y1, m1] = a.split('-').map(Number), [y2, m2] = b.split('-').map(Number); return (y2 - y1) * 12 + (m2 - m1); };
+const pagoDefault = plan => plan === 'completo' ? 'promo' : 'trimestral';
+const modo = c => PLATAFORMA.pagos[c.plan][c.pago] || PLATAFORMA.pagos[c.plan][pagoDefault(c.plan)];
+// Cuánto se le cobra del plan en un mes ('AAAA-MM'): se cobra al empezar cada período.
+function cuotaPlan(c, mk) {
+  if (!c.pagoDesde) return 0;
+  const m = modo(c), d = mesesEntre(c.pagoDesde, mk);
+  if (d < 0 || (m.unaVez && d >= m.meses)) return 0;
+  return d % m.meses === 0 ? m.precio : 0;
+}
+// Hasta qué mes está pago el plan (último mes cubierto), visto desde el mes mk.
+function planHasta(c, mk) {
+  if (!c.pagoDesde) return null;
+  const m = modo(c), d = mesesEntre(c.pagoDesde, mk);
+  if (d < 0) return null;
+  const fin = m.unaVez ? m.meses - 1 : Math.floor(d / m.meses) * m.meses + m.meses - 1;
+  const [y, mm] = c.pagoDesde.split('-').map(Number), x = new Date(y, mm - 1 + fin, 1);
+  return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0');
+}
+const mesCorto = k => { const [y, m] = k.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('es-AR', { month:'short', year:'numeric' }).replace('.', ''); };
+const PCT = () => String(Math.round(PLATAFORMA.comision * 1000) / 10).replace('.', ',') + '\u00a0%';
 const RUBROS = ['Almacén','Limpieza','Panadería','Verdulería','Ferretería','Mascotas','Belleza'];
 const H = (lv, sab, dom) => ({ lv, sab, dom }); // horarios: listas de [abre, cierra] en horas
 let COMERCIOS = [
-  { id:'limpito', nombre:'Limpito', rubro:'Limpieza', plan:'completo', color:'#0284C7', dist:'400 m', destacado:true,
+  { id:'limpito', pago:'promo', pagoDesde:mesRel(0), nombre:'Limpito', rubro:'Limpieza', plan:'completo', color:'#0284C7', dist:'400 m', destacado:true,
     desc:'Bidones de 5 L, sueltos y combos. Entrega el mismo día en el barrio.', whatsapp:'', direccion:'Av. Ejemplo 1234',
     horas:H([[9,19]],[[9,13]],[]), envio:{ costo:1500, gratisDesde:30000, demora:'1 a 3 h' },
     promos:[{ badge:'-20%', titulo:'Lavandina 5L a $4.700', cuando:'Hasta el domingo' }],
@@ -171,14 +201,14 @@ let COMERCIOS = [
       {id:'combo',n:'Combo Limpieza Total',s:'4 productos',c:'Combos',p:19900,f:'caja',col:'#FCD34D'},
       {id:'combo2',n:'Combo Ropa (jabón + suavizante 5L)',s:'2 bidones',c:'Combos',p:15900,f:'caja',col:'#F9A8D4'},
     ], cobrado:false },
-  { id:'espiga', nombre:'Panadería La Espiga', rubro:'Panadería', plan:'publicidad', color:'#B45309', dist:'300 m', destacado:true,
+  { id:'espiga', pago:'trimestral', pagoDesde:mesRel(-3), nombre:'Panadería La Espiga', rubro:'Panadería', plan:'publicidad', color:'#B45309', dist:'300 m', destacado:true,
     desc:'Pan casero, facturas y tortas por encargo desde 1998. Sándwiches de miga para cumpleaños.', whatsapp:'', direccion:'Av. Ejemplo 1500',
     horas:H([[7,13],[16,20]],[[7,20]],[[7,13]]),
     promos:[{ badge:'2x1', titulo:'2x1 en facturas', cuando:'Todos los días de 8 a 10 h' },{ badge:'-15%', titulo:'Tortas por encargo', cuando:'Con 48 h de anticipación' }],
     stats:{ vistas:2150, wa:164, llegar:131, llamadas:47 },
     anuncios:[{ titulo:'2x1 en facturas de 8 a 10 h', espacio:'banner', hasta:'14/12', vistas:1480, clics:92 },{ titulo:'Tortas por encargo -15%', espacio:'promo', dias:5, vistas:410, clics:27 }],
     banner:{ titulo:'2x1 en facturas de 8 a 10 h', sub:'Solo mostrando la app. Hasta el domingo.' }, cobrado:true },
-  { id:'rosita', nombre:'Almacén Rosita', rubro:'Almacén', plan:'completo', color:'#7C3AED', dist:'200 m',
+  { id:'rosita', pago:'semestral', pagoDesde:mesRel(-5), nombre:'Almacén Rosita', rubro:'Almacén', plan:'completo', color:'#7C3AED', dist:'200 m',
     desc:'Almacén de barrio: lácteos, fiambres, bebidas y todo para el día.', whatsapp:'', direccion:'Calle Ejemplo 320',
     horas:H([[8,13],[17,21]],[[8,14]],[]), envio:{ costo:1000, gratisDesde:20000, demora:'30 a 60 min' },
     promos:[{ badge:'3x2', titulo:'Gaseosas 2,25 L', cuando:'Fines de semana' }],
@@ -191,7 +221,7 @@ let COMERCIOS = [
       {id:'gase',n:'Gaseosa cola',s:'2,25 L',c:'Bebidas',p:2900,f:'bot',col:'#7F1D1D',min:3,off:.33},
       {id:'galle',n:'Galletitas surtidas',s:'400 g',c:'Almacén',p:2100,f:'caja',col:'#FDBA74'},
     ], cobrado:true },
-  { id:'tornillo', nombre:'Ferretería El Tornillo', rubro:'Ferretería', plan:'completo', color:'#475569', dist:'700 m',
+  { id:'tornillo', pago:'mensual', pagoDesde:mesRel(-3), nombre:'Ferretería El Tornillo', rubro:'Ferretería', plan:'completo', color:'#475569', dist:'700 m',
     desc:'Herramientas, electricidad, plomería y pinturería. Hacemos copias de llaves.', whatsapp:'', direccion:'Av. Ejemplo 2100',
     horas:H([[8,12.5],[15,19]],[[8,13]],[]), envio:{ costo:2000, gratisDesde:40000, demora:'en el día' },
     promos:[], stats:{ vistas:1240, wa:76, llegar:52, llamadas:40 }, anuncios:[],
@@ -203,16 +233,16 @@ let COMERCIOS = [
       {id:'pint',n:'Látex interior blanco',s:'4 L',c:'Pinturería',p:18900,f:'bid',col:'#F8FAFC'},
       {id:'rodi',n:'Rodillo de lana',s:'22 cm',c:'Pinturería',p:5200,f:'caja',col:'#94A3B8'},
     ], cobrado:false },
-  { id:'tito', nombre:'Verdulería Don Tito', rubro:'Verdulería', plan:'publicidad', color:'#15803D', dist:'500 m',
+  { id:'tito', pago:'trimestral', pagoDesde:mesRel(-1), nombre:'Verdulería Don Tito', rubro:'Verdulería', plan:'publicidad', color:'#15803D', dist:'500 m',
     desc:'Frutas y verduras frescas todos los días. Armamos bolsones semanales.', whatsapp:'', direccion:'Calle Ejemplo 845',
     horas:H([[8,13],[16.5,20.5]],[[8,14]],[]),
     promos:[{ badge:'Hoy', titulo:'Kilo de tomate $1.200', cuando:'Promo del día' }],
     stats:{ vistas:1630, wa:121, llegar:64, llamadas:18 },
     anuncios:[{ titulo:'Kilo de tomate $1.200', espacio:'promo', dias:3, vistas:520, clics:33 }], cobrado:true },
-  { id:'patitas', nombre:'Veterinaria Patitas', rubro:'Mascotas', plan:'publicidad', color:'#BE185D', dist:'900 m',
+  { id:'patitas', pago:'trimestral', pagoDesde:mesRel(0), nombre:'Veterinaria Patitas', rubro:'Mascotas', plan:'publicidad', color:'#BE185D', dist:'900 m',
     desc:'Consultas, vacunas, baño y corte. Alimento balanceado a domicilio.', whatsapp:'', direccion:'Calle Ejemplo 1010',
     horas:H([[10,13],[16,20]],[[10,13]],[]), promos:[], stats:{ vistas:740, wa:39, llegar:21, llamadas:26 }, anuncios:[], cobrado:false },
-  { id:'estilo', nombre:'Peluquería Estilo', rubro:'Belleza', plan:'publicidad', color:'#0F766E', dist:'600 m',
+  { id:'estilo', pago:'trimestral', pagoDesde:mesRel(-2), nombre:'Peluquería Estilo', rubro:'Belleza', plan:'publicidad', color:'#0F766E', dist:'600 m',
     desc:'Cortes, color y peinados. Turnos por WhatsApp.', whatsapp:'', direccion:'Calle Ejemplo 455',
     horas:H([[10,20]],[[9,18]],[]),
     promos:[{ badge:'Nuevo', titulo:'Baño de crema + corte $8.000', cuando:'De lunes a miércoles' }],
@@ -315,16 +345,18 @@ function resumen(ps) {
   const mp = sumT(ent.filter(p => p.canal === 'mp')), wa = sumT(ent.filter(p => p.canal === 'wa'));
   return { ps, ent, mp, wa, total: mp + wa, comMp: mp * k, comWa: wa * k, com: (mp + wa) * k, cancel: ps.filter(p => p.estado === 'cancelado').length };
 }
-function factura(c, anuncios, comWa) {
-  const P = PLATAFORMA.precios, it = [];
-  it.push([c.plan === 'completo' ? 'Abono plan Completo' : 'Plan Publicidad', c.plan === 'completo' ? P.completo : P.publicidad]);
+function factura(c, anuncios, comWa, mk = ui.mes) {
+  const P = PLATAFORMA.precios, it = [], m = modo(c), cuota = cuotaPlan(c, mk), hasta = planHasta(c, mk);
+  if (cuota) it.push([`Plan ${c.plan === 'completo' ? 'Completo' : 'Publicidad'} · ${m.txt.toLowerCase()}`, cuota]);
+  const nota = !c.pagoDesde ? 'Falta cargar desde cuándo paga el plan' : !hasta ? 'El plan empieza en ' + mesCorto(c.pagoDesde)
+    : cuota ? `Plan pago hasta ${mesCorto(hasta)}` : (m.unaVez && mesesEntre(c.pagoDesde, mk) >= m.meses) ? 'Terminó la promo: elegir renovación mensual o semestral' : `Plan ya pago hasta ${mesCorto(hasta)}`;
   for (const a of anuncios) {
     if (a.espacio === 'banner') it.push(['Banner del barrio', P.banner]);
     if (a.espacio === 'destacado') it.push(['Destacado en rubro', P.destacado]);
     if (a.espacio === 'promo') it.push([`Promo del día (${a.dias} día${a.dias > 1 ? 's' : ''})`, P.promoDia * a.dias]);
   }
   if (c.plan === 'completo') it.push(['Comisión ' + PCT() + ' ventas WhatsApp', comWa]);
-  return { it, total: it.reduce((a, [, v]) => a + v, 0) };
+  return { it, total: it.reduce((a, [, v]) => a + v, 0), nota, cuota, m };
 }
 const costoAnuncio = a => a.espacio === 'banner' ? PLATAFORMA.precios.banner : a.espacio === 'destacado' ? PLATAFORMA.precios.destacado : PLATAFORMA.precios.promoDia * a.dias;
 
@@ -332,7 +364,7 @@ const costoAnuncio = a => a.espacio === 'banner' ? PLATAFORMA.precios.banner : a
 function fromDb(c, ps) {
   return { id:c.id, nombre:c.nombre, rubro:c.rubro, plan:c.plan, color:c.color, dist:c.dist, destacado:c.destacado, desc:c.descripcion,
     whatsapp:c.whatsapp, direccion:c.direccion, horas:c.horas || { lv:[], sab:[], dom:[] }, envio:c.envio, promos:c.promos || [], banner:c.banner,
-    stats:c.stats || {}, activo:c.activo, anuncios:[],
+    stats:c.stats || {}, activo:c.activo, anuncios:[], pago:c.pago || pagoDefault(c.plan), pagoDesde:c.pago_desde || null,
     productos:(ps || []).map(p => ({ id:p.id, n:p.n, s:p.s, c:p.c, p:Number(p.p), f:p.f, col:p.col, min:p.min, off:p.off == null ? null : Number(p.off) })) };
 }
 async function cargarCatalogo() {
@@ -513,13 +545,13 @@ function viewPedidos() {
 }
 
 function viewComercios() {
-  const P = PLATAFORMA.precios;
+  const G = PLATAFORMA.pagos, P = PLATAFORMA.precios;
   const plan = (t, price, items, cta, hl) => `<div class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px;${hl ? 'border:2px solid var(--go)' : ''}"><div class="row sp"><h2 style="font-size:20px">${t}</h2>${hl ? '<span class="tag ok">Vende online</span>' : ''}</div><b style="font-size:24px">${price}</b><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:15px">${items.map(i => `<li>${i}</li>`).join('')}</ul>${cta}</div>`;
   const wa = waLink('', `Hola! Tengo un comercio en ${PLATAFORMA.barrio} y quiero sumarme a ${PLATAFORMA.nombre}.`);
   return `<div class="app">${topHeader(false)}<main>
     <section class="sec"><h1 style="font-size:26px;line-height:1.15">Sumá tu comercio a ${esc(PLATAFORMA.nombre)}</h1><p style="margin:0;color:var(--mut)">Los vecinos de ${esc(PLATAFORMA.barrio)} te encuentran, te escriben por WhatsApp y, con el plan Completo, te compran desde la app. Cada comercio hace sus entregas.</p></section>
-    ${plan('Publicidad', money(P.publicidad) + '<span style="font-size:15px;font-weight:600"> /mes</span>', ['Ficha con WhatsApp, llamada y cómo llegar', 'Tus promos en “Promos del barrio”', 'Estadísticas: vistas y clics de vecinos'], `<a class="btn ol" href="${wa}" target="_blank" rel="noopener">Quiero este plan</a>`)}
-    ${plan('Completo', money(P.completo) + '<span style="font-size:15px;font-weight:600"> /mes + ' + PCT() + ' de las ventas</span>', ['Todo lo del plan Publicidad', 'Tienda online con carrito y descuentos por cantidad', 'Pedidos por WhatsApp y cobro con Mercado Pago (próximamente)', 'Panel de pedidos y reporte de ventas'], `<a class="btn go" href="${wa}" target="_blank" rel="noopener">Quiero vender online</a>`, true)}
+    ${plan('Publicidad', money(G.publicidad.trimestral.precio) + '<span style="font-size:15px;font-weight:600"> por trimestre</span>', ['Ficha con WhatsApp, llamada y cómo llegar', 'Tus promos en “Promos del barrio”', 'Estadísticas: vistas y clics de vecinos'], `<a class="btn ol" href="${wa}" target="_blank" rel="noopener">Quiero este plan</a>`)}
+    ${plan('Completo', money(G.completo.promo.precio) + '<span style="font-size:15px;font-weight:600"> el primer trimestre (promo) + ' + PCT() + ' de las ventas</span><span style="display:block;font-size:14px;font-weight:600;color:var(--mut);margin-top:4px">Después, renovación optativa: ' + money(G.completo.mensual.precio) + ' por mes o ' + money(G.completo.semestral.precio) + ' por semestre</span>', ['Todo lo del plan Publicidad', 'Tienda online con carrito y descuentos por cantidad', 'Pedidos por WhatsApp y cobro con Mercado Pago (próximamente)', 'Panel de pedidos y reporte de ventas'], `<a class="btn go" href="${wa}" target="_blank" rel="noopener">Quiero vender online</a>`, true)}
     <section class="card" style="padding:18px;display:flex;flex-direction:column;gap:8px"><h2 style="font-size:18px">Espacios publicitarios extra</h2>
       ${[['Banner del barrio (inicio)', money(P.banner) + '/mes'], ['Destacado en tu rubro', money(P.destacado) + '/mes'], ['Promo del día', money(P.promoDia) + '/día']].map(([a, b]) => `<div class="row sp" style="font-size:15px"><span>${a}</span><b>${b}</b></div>`).join('')}</section>
     ${REAL ? `<section class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:18px">¿Ya sos comercio adherido?</h2><p class="note" style="margin:0">Entrá con tu usuario para ver tus pedidos, tus anuncios y tu factura.</p><a class="btn" style="align-self:flex-start" href="#/ingresar">Ingresar a mi panel</a></section>`
@@ -587,7 +619,7 @@ function viewPanel() {
   <div class="pw">
     ${REAL ? '' : '<div class="demo">Demo: datos de ejemplo. Los pedidos que hagas desde este celular aparecen acá; todavía no se comparten entre dispositivos.</div>'}
     <div class="row sp" style="flex-wrap:wrap;gap:12px;align-items:flex-end"><div><h1 style="font-size:28px;font-weight:800">Hola, ${esc(c.nombre)}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">${esc(PLATAFORMA.barrio)} · ${esc(nombreMes)}</p></div>
-      <div class="card row" style="padding:10px 14px;gap:10px"><span class="sub">Tu plan</span><span class="tag ${comp ? 'ok' : 'ad'}" style="font-size:14px">${comp ? 'Completo' : 'Publicidad'}</span><b style="font-size:14px">${comp ? money(PLATAFORMA.precios.completo) + '/mes + ' + PCT() : money(PLATAFORMA.precios.publicidad) + '/mes'}</b></div></div>
+      <div class="card row" style="padding:10px 14px;gap:10px"><span class="sub">Tu plan</span><span class="tag ${comp ? 'ok' : 'ad'}" style="font-size:14px">${comp ? 'Completo' : 'Publicidad'}</span><b style="font-size:14px">${esc(modo(c).txt)} · ${money(modo(c).precio)}${comp ? ' + ' + PCT() : ''}</b></div></div>
     <div class="kpis">${k('Vistas de tu ficha', Number(m.stats.vistas || 0).toLocaleString('es-AR'))}${k('Clics a WhatsApp', m.stats.wa || 0)}${k('Cómo llegar', m.stats.llegar || 0)}${comp ? k('Pedidos del mes', v.ps.length, v.ent.length + ' entregados') : k('Llamadas', m.stats.llamadas || 0)}</div>
     ${comp ? `<section class="card box"><div class="row sp" style="flex-wrap:wrap"><h2>Pedidos del mes</h2><span class="sub">${v.ps.length} pedidos · ${v.cancel} cancelado${v.cancel === 1 ? '' : 's'} (no pagan comisión)</span></div>
       ${v.ps.length ? `<div class="tw"><table class="t" style="min-width:820px"><thead><tr><th>Pedido</th><th>Fecha</th><th>Cliente</th><th>Cobro</th><th class="r">Total</th><th class="r">Comisión ${PCT()}</th><th>Estado</th><th></th></tr></thead><tbody>
@@ -600,14 +632,14 @@ function viewPanel() {
         <tr><th>WhatsApp (efectivo / transf.)</th><td class="r">${money(v.wa)}</td><td class="r">${money(v.comWa)}</td><td style="color:var(--ad);font-weight:600">En la factura del mes</td></tr></tbody>
         <tfoot><tr><th>Total</th><td class="r">${money(v.total)}</td><td class="r">${money(v.com)}</td><td></td></tr></tfoot></table></div>
         <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm ol" data-a="csv">${ic('dl', 18)}Descargar Excel (CSV)</button><button class="btn sm ol" data-a="print">Imprimir resumen</button></div></section>`
-    : `<section class="card box" style="background:#ECFDF5;border-color:#A7F3D0"><h2 style="color:#065F46">Vendé online desde ${esc(PLATAFORMA.nombre)}</h2><p style="margin:0;color:#065F46">${m.stats.wa || 0} vecinos te escribieron por WhatsApp este mes. Con el plan Completo pueden comprarte directo. Abono ${money(PLATAFORMA.precios.completo)}/mes + ${PCT()} de lo que vendas.</p><a class="btn go" style="align-self:flex-start" href="#/comercios">Ver plan Completo</a></section>`}
+    : `<section class="card box" style="background:#ECFDF5;border-color:#A7F3D0"><h2 style="color:#065F46">Vendé online desde ${esc(PLATAFORMA.nombre)}</h2><p style="margin:0;color:#065F46">${m.stats.wa || 0} vecinos te escribieron por WhatsApp este mes. Con el plan Completo pueden comprarte directo. Primer trimestre ${money(PLATAFORMA.pagos.completo.promo.precio)} (promo) + ${PCT()} de lo que vendas.</p><a class="btn go" style="align-self:flex-start" href="#/comercios">Ver plan Completo</a></section>`}
     ${m.productos && comp ? `<section class="card box"><h2>Mis productos y precios</h2><p class="note" style="margin:0">Los cambios se guardan solos y los vecinos los ven al momento. Desactivá un producto si no tenés stock.</p>
       <div class="tw"><table class="t" style="min-width:560px"><thead><tr><th>Producto</th><th>Presentación</th><th class="r">Precio</th><th>A la venta</th></tr></thead><tbody>
       ${m.productos.map(p => `<tr><th>${esc(p.n)}</th><td>${esc(p.s)}</td><td class="r"><label class="row" style="justify-content:flex-end;gap:4px">$<input data-a="precio" data-v="${esc(p.id)}" type="number" min="0" step="1" value="${Number(p.p)}" aria-label="Precio de ${esc(p.n)}" style="width:110px;height:40px;border:1px solid var(--line2);border-radius:10px;padding:0 8px;text-align:right"></label></td><td><label class="row" style="gap:8px"><input data-a="activo" data-v="${esc(p.id)}" type="checkbox" ${p.activo ? 'checked' : ''} style="width:22px;height:22px">${p.activo ? 'Sí' : 'Pausado'}</label></td></tr>`).join('')}
       </tbody></table></div></section>` : ''}
     <div class="cols">
       <section class="card box"><h2>Mis anuncios</h2>${m.anuncios.length ? `<div class="tw"><table class="t" style="min-width:460px"><thead><tr><th>Anuncio</th><th>Espacio</th><th class="r">Vistas</th><th class="r">Clics</th><th class="r">Costo</th></tr></thead><tbody>${m.anuncios.map(a => `<tr><th>${esc(a.titulo)}<div class="sub" style="font-weight:400">${a.hasta ? 'Hasta el ' + esc(a.hasta) : a.dias + ' días'}</div></th><td><span class="tag ad">${esp[a.espacio]}</span></td><td class="r">${Number(a.vistas).toLocaleString('es-AR')}</td><td class="r">${a.clics}</td><td class="r" style="font-weight:600">${money(costoAnuncio(a))}${a.espacio === 'promo' ? '' : '/mes'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="note" style="margin:0">No tenés anuncios este mes. Un destacado en tu rubro cuesta ' + money(PLATAFORMA.precios.destacado) + '/mes.</p>'}</section>
-      <section class="card box"><div class="row sp"><h2>Tu factura de ${esc(nombreMes)}</h2><span class="tag ${m.cobrado ? 'ok' : 'ad'}">${m.cobrado ? 'Pagada' : 'Pendiente'}</span></div><div class="tot" style="padding:0">${f.it.map(([l, x]) => `<div><span style="color:var(--mut)">${esc(l)}</span><span>${money(x)}</span></div>`).join('')}<div class="big"><span>Total</span><span>${money(f.total)}</span></div></div><span class="note">Vence el día 10 del mes siguiente · transferencia o Mercado Pago</span></section>
+      <section class="card box"><div class="row sp"><h2>Tu factura de ${esc(nombreMes)}</h2><span class="tag ${m.cobrado ? 'ok' : 'ad'}">${m.cobrado ? 'Pagada' : 'Pendiente'}</span></div><div class="tot" style="padding:0">${f.it.map(([l, x]) => `<div><span style="color:var(--mut)">${esc(l)}</span><span>${money(x)}</span></div>`).join('')}<div><span class="note">${esc(f.nota)}</span><span></span></div><div class="big"><span>Total</span><span>${money(f.total)}</span></div></div><span class="note">Vence el día 10 del mes siguiente · transferencia o Mercado Pago</span></section>
     </div>
   </div></div>`;
 }
@@ -626,15 +658,16 @@ function viewAdmin() {
     psDe = pedidosDe; anDe = id => byId(id).anuncios; cobradoDe = id => cob[id] ?? byId(id).cobrado;
   }
   const P = PLATAFORMA.precios;
-  const rows = cs.map(c => { const r = resumen(psDe(c.id)), f = factura(c, anDe(c.id), r.comWa), pagado = cobradoDe(c.id);
+  const rows = cs.map(c => { const r = resumen(psDe(c.id)), f = factura(c, anDe(c.id), r.comWa, REAL ? ui.mes : mesKey(new Date())), pagado = cobradoDe(c.id);
     return { c, r, f, estado: pagado ? 'Cobrado' : (!REAL && c.id === 'tornillo' ? 'Vencido' : 'Pendiente') }; });
   const sum = s => rows.filter(r => r.estado === s).reduce((a, r) => a + r.f.total, 0), cnt = s => rows.filter(r => r.estado === s).length;
   const total = rows.reduce((a, r) => a + r.f.total, 0) || 1;
   const comp = cs.filter(c => c.plan === 'completo'), pub = cs.filter(c => c.plan === 'publicidad');
   const ads = cs.flatMap(c => anDe(c.id));
-  const ing = [['Planes Publicidad (' + pub.length + ' × ' + money(P.publicidad) + ')', pub.length * P.publicidad, '#C2410C'],
+  const cobPub = rows.filter(r => r.c.plan === 'publicidad' && r.f.cuota), cobComp = rows.filter(r => r.c.plan === 'completo' && r.f.cuota);
+  const ing = [['Planes Publicidad (' + cobPub.length + ' cobro' + (cobPub.length === 1 ? '' : 's') + ' este mes)', cobPub.reduce((a, r) => a + r.f.cuota, 0), '#C2410C'],
     ['Espacios publicitarios', ads.reduce((a, x) => a + costoAnuncio(x), 0), '#FB923C'],
-    ['Abonos Completo (' + comp.length + ' × ' + money(P.completo) + ')', comp.length * P.completo, '#0F766E'],
+    ['Planes Completo (' + cobComp.length + ' cobro' + (cobComp.length === 1 ? '' : 's') + ' este mes)', cobComp.reduce((a, r) => a + r.f.cuota, 0), '#0F766E'],
     ['Comisión ' + PCT() + ' ventas WhatsApp', rows.reduce((a, r) => a + r.r.comWa, 0), '#5EEAD4']];
   const retenido = rows.reduce((a, r) => a + r.r.comMp, 0);
   const mk = REAL ? ui.mes : mesKey(new Date()), [yy, mm] = mk.split('-').map(Number), diasMes = new Date(yy, mm, 0).getDate();
@@ -657,7 +690,7 @@ function viewAdmin() {
     </div>
     <section class="card box"><div class="row sp" style="flex-wrap:wrap;gap:10px"><h2>Cobros a comercios</h2><div class="row" style="gap:6px;flex-wrap:wrap">${['Todos', 'Pendiente', ...(REAL ? [] : ['Vencido']), 'Cobrado'].map(x => `<button class="chip ${fl === x ? 'on' : ''}" style="${fl === x ? 'background:var(--ink);border-color:var(--ink)' : ''}" data-a="fcobro" data-v="${x}">${x}</button>`).join('')}</div></div>
       <div class="tw"><table class="t" style="min-width:820px"><thead><tr><th>Comercio</th><th>Plan</th><th>Detalle</th><th class="r">Monto</th><th>Estado</th><th></th></tr></thead><tbody>
-      ${rows.filter(r => fl === 'Todos' || r.estado === fl).map(r => `<tr><th>${esc(r.c.nombre)}${REAL && r.c.activo === false ? ' <span class="tag gr">Inactivo</span>' : ''}</th><td><span class="tag ${r.c.plan === 'completo' ? 'ok' : 'ad'}">${r.c.plan === 'completo' ? 'Completo' : 'Publicidad'}</span></td><td style="color:var(--mut)">${esc(r.f.it.map(x => x[0]).join(' + '))}</td><td class="r" style="font-weight:700">${money(r.f.total)}</td><td><span class="tag ${ST[r.estado]}">${r.estado}</span></td>
+      ${rows.filter(r => fl === 'Todos' || r.estado === fl).map(r => `<tr><th>${esc(r.c.nombre)}${REAL && r.c.activo === false ? ' <span class="tag gr">Inactivo</span>' : ''}</th><td><span class="tag ${r.c.plan === 'completo' ? 'ok' : 'ad'}">${r.c.plan === 'completo' ? 'Completo' : 'Publicidad'}</span></td><td style="color:var(--mut)">${esc(r.f.it.map(x => x[0]).join(' + ') || 'Sin cargos')}<br><span style="font-size:13px">${esc(r.f.nota)}</span></td><td class="r" style="font-weight:700">${money(r.f.total)}</td><td><span class="tag ${ST[r.estado]}">${r.estado}</span></td>
         <td style="white-space:nowrap">${r.estado !== 'Cobrado' ? `<button class="btn sm ol" data-a="cobrar" data-v="${r.c.id}">Marcar cobrado</button>` : `<button class="btn sm ol" style="color:var(--mut)" data-a="descobrar" data-v="${r.c.id}">Deshacer</button>`}</td></tr>`).join('') || '<tr><td colspan="6" class="note">No hay comercios en este estado.</td></tr>'}
       </tbody></table></div></section>
     ${REAL && perfiles && perfiles.some(u => u.rol !== 'admin' && !u.comercio_id) ? `<div class="demo">Hay usuarios sin comercio asignado. <a href="#/admin/usuarios" style="font-weight:700">Asignalos en Usuarios</a>.</div>` : ''}
@@ -725,7 +758,9 @@ function viewAdminComercio(id) {
       <div class="grid" style="gap:12px">
         ${inp('nombre', 'Nombre', c.nombre, 'required maxlength="60"')}
         <label class="f">Rubro<select name="rubro">${[...new Set([...RUBROS, c.rubro])].map(r => `<option ${r === c.rubro ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
-        <label class="f">Plan<select name="plan"><option value="publicidad" ${c.plan === 'publicidad' ? 'selected' : ''}>Publicidad (${money(PLATAFORMA.precios.publicidad)}/mes)</option><option value="completo" ${c.plan === 'completo' ? 'selected' : ''}>Completo (${money(PLATAFORMA.precios.completo)}/mes + ${PCT()})</option></select></label>
+        <label class="f">Plan<select name="plan"><option value="publicidad" ${c.plan === 'publicidad' ? 'selected' : ''}>Publicidad</option><option value="completo" ${c.plan === 'completo' ? 'selected' : ''}>Completo (+ ${PCT()} de las ventas)</option></select></label>
+        <label class="f">Forma de pago del plan<select name="pago">${Object.entries(PLATAFORMA.pagos).map(([pl, ms]) => Object.entries(ms).map(([k, m]) => `<option value="${k}" ${(c.pago || pagoDefault(c.plan)) === k && c.plan === pl ? 'selected' : ''}>${pl === 'completo' ? 'Completo' : 'Publicidad'} · ${esc(m.txt)} · ${money(m.precio)}</option>`).join('')).join('')}</select></label>
+        <label class="f">Paga desde (mes)<input name="pago_desde" type="month" value="${esc(c.pagoDesde || mesKey(new Date()))}"></label>
         ${inp('whatsapp', 'WhatsApp (549 + área sin 0 + número sin 15)', c.whatsapp, 'inputmode="numeric" pattern="[0-9]{10,15}" placeholder="5491123456789"')}
         ${inp('direccion', 'Dirección', c.direccion, 'maxlength="120"')}
         ${inp('dist', 'Distancia que se muestra', c.dist, 'placeholder="400 m" maxlength="20"')}
@@ -815,7 +850,9 @@ async function guardarComercio(f) {
   for (let i = 0; i < n; i++) if ((fd['pt' + i] || '').trim()) promos.push({ badge: (fd['pb' + i] || '').trim() || 'Promo', titulo: fd['pt' + i].trim(), cuando: (fd['pc' + i] || '').trim() });
   const row = { nombre: fd.nombre.trim(), rubro: fd.rubro, plan: fd.plan, color: fd.color, dist: fd.dist.trim(), descripcion: fd.descripcion.trim(), whatsapp: fd.whatsapp.replace(/\D/g, ''), direccion: fd.direccion.trim(),
     horas: { lv: parseHoras(fd.h_lv), sab: parseHoras(fd.h_sab), dom: parseHoras(fd.h_dom) }, activo: !!fd.activo, promos,
-    envio: fd.plan === 'completo' ? { costo: Number(fd.envio_costo) || 0, gratisDesde: Number(fd.envio_gratis) || 0, demora: fd.envio_demora.trim() || 'en el día' } : null };
+    envio: fd.plan === 'completo' ? { costo: Number(fd.envio_costo) || 0, gratisDesde: Number(fd.envio_gratis) || 0, demora: fd.envio_demora.trim() || 'en el día' } : null,
+    pago: fd.pago, pago_desde: fd.pago_desde || null };
+  if (!PLATAFORMA.pagos[row.plan][row.pago]) return toast('Elegí una forma de pago del plan ' + (row.plan === 'completo' ? 'Completo' : 'Publicidad'));
   let id = id0;
   if (!id) { const base = slug(row.nombre); id = base; let k = 2; while ((REAL ? (datos.v && datos.v.comercios || COMERCIOS) : COMERCIOS).some(c => c.id === id)) id = base + k++; }
   if (REAL) {
@@ -824,7 +861,7 @@ async function guardarComercio(f) {
     cargarCatalogo();
   } else {
     const c = byId(id) || { id, destacado:false, banner:null, stats:{ vistas:0, wa:0, llegar:0, llamadas:0 }, anuncios:[], productos:[], cobrado:false };
-    Object.assign(c, row, { desc: row.descripcion }); if (!byId(id)) COMERCIOS.push(c); saveDemo();
+    Object.assign(c, row, { desc: row.descripcion, pagoDesde: row.pago_desde }); if (!byId(id)) COMERCIOS.push(c); saveDemo();
   }
   toast(id0 ? 'Cambios guardados' : 'Comercio creado'); datos = { key:null };
   if (!id0) location.hash = '#/admin/comercio/' + id; else render();
@@ -1113,7 +1150,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && sheetShop) { closeS
 
 // ---------- Arranque ----------
 async function iniciar() {
-  if (!REAL) { const d = store.get('demo-db', null); if (Array.isArray(d) && d.length) COMERCIOS = d; cargando = false; render(); return; }
+  if (!REAL) { const d = store.get('demo-db', null); if (Array.isArray(d) && d.length) COMERCIOS = d.map(c => { const o = DEMO_INICIAL.find(x => x.id === c.id); return c.pago ? c : { ...c, pago: o ? o.pago : pagoDefault(c.plan), pagoDesde: o ? o.pagoDesde : mesKey(new Date()) }; }); cargando = false; render(); return; }
   const cache = store.get('catalogo', null); COMERCIOS = Array.isArray(cache) ? cache : [];
   render();
   try {

@@ -64,7 +64,7 @@ main{flex:1;padding:16px 16px 24px;display:flex;flex-direction:column;gap:22px}
 .btn.go{background:var(--go)}.btn.mp{background:#0284C7}.btn.wa{background:#16A34A}.btn.ol{background:#fff;color:var(--brand);border:1px solid var(--line2)}.btn.sm{min-height:40px;font-size:14px;padding:0 12px;border-radius:12px}
 .btn[disabled]{opacity:.55;cursor:not-allowed}
 nav.bot{position:sticky;bottom:0;z-index:15;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 0 calc(8px + env(safe-area-inset-bottom,0px))}
-nav.bot a{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;padding:6px;color:var(--mut);font-size:12px;font-weight:600}
+nav.bot a{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;padding:6px 4px;color:var(--mut);font-size:12px;font-weight:600}
 nav.bot a.on{color:var(--brand);font-weight:700}
 .hero{position:relative;height:150px;overflow:hidden}
 .hero .ib{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));background:#fff;color:var(--ink)}
@@ -122,6 +122,12 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .bar2{height:10px;border-radius:5px;background:#F5F5F4;overflow:hidden}.bar2 i{display:block;height:10px;border-radius:5px;background:#C2410C}
 .stack{display:flex;height:14px;border-radius:7px;overflow:hidden}
 .sw{width:12px;height:12px;border-radius:3px;flex:none}
+.chip.dia{height:auto;min-height:52px;padding:6px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}.chip.dia small{font-size:11px;font-weight:600;opacity:.8}
+.chip[disabled]{opacity:.45;cursor:not-allowed}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.slot{height:46px;border-radius:12px;border:1px solid var(--line2);background:#fff;font-weight:700;font-size:15px}.slot.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.tur{display:flex;gap:12px;padding:12px}.tur .th{flex:none;width:56px;display:flex;flex-direction:column;align-items:center;border-right:1px solid var(--line);padding-right:10px}.tur .th b{font-size:18px}.tur .th span{font-size:12px;color:var(--mut)}.tur.off{opacity:.6}
+.svc{display:flex;gap:12px;align-items:center;padding:14px}
 @media (min-width:900px){.app.shopview{max-width:760px}.app.shopview .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
@@ -242,12 +248,44 @@ let COMERCIOS = [
   { id:'patitas', pago:'trimestral', pagoDesde:mesRel(0), nombre:'Veterinaria Patitas', rubro:'Mascotas', plan:'publicidad', color:'#BE185D', dist:'900 m',
     desc:'Consultas, vacunas, baño y corte. Alimento balanceado a domicilio.', whatsapp:'', direccion:'Calle Ejemplo 1010',
     horas:H([[10,13],[16,20]],[[10,13]],[]), promos:[], stats:{ vistas:740, wa:39, llegar:21, llamadas:26 }, anuncios:[], cobrado:false },
-  { id:'estilo', pago:'trimestral', pagoDesde:mesRel(-2), nombre:'Peluquería Estilo', rubro:'Belleza', plan:'publicidad', color:'#0F766E', dist:'600 m',
-    desc:'Cortes, color y peinados. Turnos por WhatsApp.', whatsapp:'', direccion:'Calle Ejemplo 455',
+  { id:'estilo', tipo:'servicio', pago:'mensual', pagoDesde:mesRel(-2), nombre:'Peluquería Estilo', rubro:'Belleza y estética', plan:'completo', color:'#0F766E', dist:'600 m',
+    desc:'Cortes, color y peinados. Reservá tu turno online.', whatsapp:'', direccion:'Calle Ejemplo 455',
     horas:H([[10,20]],[[9,18]],[]),
+    servicios:[
+      { id:'cdama', n:'Corte dama', dur:45, precio:9000, mod:'local' },
+      { id:'ccab', n:'Corte caballero', dur:30, precio:6000, mod:'local' },
+      { id:'color', n:'Color', dur:90, precio:18000, desde:true, mod:'local' },
+      { id:'bano', n:'Baño de crema + corte', dur:60, precio:8000, mod:'local' },
+    ], agenda:{ paso:15, anticipacion:1, dias:21, confirmar:false },
     promos:[{ badge:'Nuevo', titulo:'Baño de crema + corte $8.000', cuando:'De lunes a miércoles' }],
     stats:{ vistas:980, wa:57, llegar:15, llamadas:12 },
-    anuncios:[{ titulo:'Baño de crema + corte $8.000', espacio:'promo', dias:2, vistas:300, clics:19 }], cobrado:true },
+    anuncios:[{ titulo:'Baño de crema + corte $8.000', espacio:'promo', dias:2, vistas:300, clics:19 }], productos:[], cobrado:true },
+  { id:'matias', tipo:'servicio', pago:'promo', pagoDesde:mesRel(0), nombre:'Electricista Matías R.', rubro:'Hogar y reparaciones', plan:'completo', color:'#CA8A04', dist:'1,2 km',
+    desc:'Electricista matriculado. Instalaciones, reparaciones y revisión de tableros en el barrio.', whatsapp:'', direccion:'Atiende a domicilio',
+    horas:H([[8,18]],[[9,13]],[]),
+    servicios:[
+      { id:'visita', n:'Visita y presupuesto', dur:60, precio:8000, mod:'domicilio' },
+      { id:'toma', n:'Instalar toma o luminaria', dur:60, precio:12000, desde:true, mod:'domicilio' },
+      { id:'tablero', n:'Revisión de tablero', dur:120, precio:20000, mod:'domicilio' },
+    ], agenda:{ paso:60, anticipacion:3, dias:14, confirmar:false },
+    promos:[], stats:{ vistas:620, wa:44, llegar:0, llamadas:29 }, anuncios:[], productos:[], cobrado:false },
+  { id:'paula', tipo:'servicio', pago:'semestral', pagoDesde:mesRel(-1), nombre:'Lic. Paula Gómez · Psicóloga', rubro:'Salud', plan:'completo', color:'#9333EA', dist:'800 m',
+    desc:'Psicología clínica para adolescentes y adultos. Atención presencial y online.', whatsapp:'', direccion:'Calle Ejemplo 620, 1.º B',
+    horas:H([[9,13],[16,20]],[],[]),
+    servicios:[
+      { id:'sesion', n:'Sesión individual', dur:50, precio:20000, mod:'local' },
+      { id:'online', n:'Sesión online (videollamada)', dur:50, precio:18000, mod:'online' },
+      { id:'pareja', n:'Terapia de pareja', dur:60, precio:26000, mod:'local' },
+    ], agenda:{ paso:60, anticipacion:24, dias:30, confirmar:true, horas:{ 0:[], 1:[[9,13],[16,20]], 2:[], 3:[[16,20]], 4:[[9,13]], 5:[], 6:[] } },
+    promos:[], stats:{ vistas:410, wa:22, llegar:9, llamadas:6 }, anuncios:[], productos:[], cobrado:true },
+  { id:'ruiz', tipo:'servicio', pago:'trimestral', pagoDesde:mesRel(-1), nombre:'Estudio Contable Ruiz', rubro:'Profesionales', plan:'publicidad', color:'#1D4ED8', dist:'1 km',
+    desc:'Monotributo, ganancias y liquidación de sueldos para comercios del barrio.', whatsapp:'', direccion:'Av. Ejemplo 3100',
+    horas:H([[9,17]],[],[]),
+    servicios:[
+      { id:'mono', n:'Alta o recategorización de monotributo', dur:30, precio:15000, mod:'local' },
+      { id:'gan', n:'Declaración de ganancias', dur:60, precio:null, mod:'local' },
+      { id:'sueldos', n:'Liquidación de sueldos (por mes)', dur:30, precio:25000, desde:true, mod:'online' },
+    ], promos:[], stats:{ vistas:300, wa:18, llegar:7, llamadas:11 }, anuncios:[], productos:[], cobrado:true },
 ];
 // =====================================================================
 const DEMO_INICIAL = JSON.parse(JSON.stringify(COMERCIOS));
@@ -272,6 +310,7 @@ const I = {
   phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
   nav:'<path d="m3 11 18-8-8 18-2-8z"/>', cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12h11l2-8H6.2"/>',
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', info:'<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   dl:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>', repeat:'<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',
 };
 const ic = (n, s = 22, extra = '') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${I[n]}</svg>`;
@@ -291,7 +330,7 @@ const tint = col => col + '22';
 // Abierto ahora, según el horario cargado
 function estado(c, d = new Date()) {
   const day = d.getDay(), h = d.getHours() + d.getMinutes() / 60;
-  const today = day === 0 ? c.horas.dom : day === 6 ? c.horas.sab : c.horas.lv;
+  const ag = c.agenda && c.agenda.horas, today = (ag && ag[day] != null) ? ag[day] : day === 0 ? c.horas.dom : day === 6 ? c.horas.sab : c.horas.lv;
   const fmt = x => (x % 1 ? Math.floor(x) + ':' + String(Math.round(x % 1 * 60)).padStart(2,'0') : x) + ' h';
   const now = today.find(([a, b]) => h >= a && h < b);
   if (now) return { abierto:true, txt:'Abierto · cierra ' + fmt(now[1]) };
@@ -299,6 +338,77 @@ function estado(c, d = new Date()) {
   return { abierto:false, txt: next ? 'Cerrado · abre ' + fmt(next[0]) : 'Cerrado ahora' };
 }
 const horarioTxt = r => r.length ? r.map(([a,b]) => `${String(a).replace('.5',':30')} a ${String(b).replace('.5',':30')} h`).join(' · ') : 'Cerrado';
+
+// ---------- Servicios y turnos ----------
+const RUBROS_SERV = ['Salud','Belleza y estética','Hogar y reparaciones','Profesionales','Clases','Mascotas y cuidado'];
+const esServ = c => !!c && c.tipo === 'servicio';
+const MODS = { local:'En el lugar', domicilio:'A domicilio', online:'Online' };
+const DIAS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const DCORTO = ['dom','lun','mar','mié','jue','vie','sáb'];
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const isoD = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const fDate = f => { const [y, m, d] = f.split('-').map(Number); return new Date(y, m - 1, d); };
+const dRel = (f, n) => { const d = fDate(f); d.setDate(d.getDate() + n); return isoD(d); };
+const hoyISO = () => isoD(new Date());
+const dowOf = f => fDate(f).getDay();
+const lunesDe = f => dRel(f, -((dowOf(f) + 6) % 7));
+const hm = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+const aMin = s => { const [h, m] = String(s || '').split(':').map(Number); return h * 60 + (m || 0); };
+const fechaLarga = f => fDate(f).toLocaleDateString('es-AR', { weekday:'long', day:'numeric', month:'long' });
+const fechaCorta = f => { const d = fDate(f); return DCORTO[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); };
+const precioServ = s => s.precio == null || s.precio === '' ? 'A convenir' : (s.desde ? 'desde ' : '') + money(s.precio);
+const agCfg = c => ({ paso:30, anticipacion:2, dias:30, confirmar:false, ...((c && c.agenda) || {}) });
+// Horario de atención de un día ('AAAA-MM-DD'): la agenda por día si la cargó, si no el horario general.
+function horasDia(c, f) {
+  const dw = dowOf(f), ag = c.agenda || {};
+  if (ag.horas && ag.horas[dw] != null) return ag.horas[dw];
+  return dw === 0 ? c.horas.dom : dw === 6 ? c.horas.sab : c.horas.lv;
+}
+// Horarios libres de un día para un servicio de 'dur' minutos. 'ocup': [{fecha, inicio, fin}]
+function libres(c, f, dur, ocup, sinHora) {
+  const g = agCfg(c), paso = Math.max(5, Number(g.paso) || 30), out = [], hoy = hoyISO(), n = new Date(), ahora = n.getHours() * 60 + n.getMinutes();
+  for (const [a, b] of horasDia(c, f) || []) for (let t = Math.round(a * 60); t + dur <= Math.round(b * 60); t += paso) {
+    if (!sinHora && (f < hoy || (f === hoy && t < ahora + g.anticipacion * 60))) continue;
+    if (ocup.some(o => o.fecha === f && o.inicio < t + dur && t < o.fin)) continue;
+    out.push(t);
+  }
+  return out;
+}
+const activo = t => t.estado === 'pendiente' || t.estado === 'confirmado';
+const ESTADOS_T = { pendiente:['Por confirmar','ad'], confirmado:['Confirmado','bl'], realizado:['Vino','ok'], ausente:['No vino','gr'], cancelado:['Cancelado','red'] };
+const tagT = e => `<span class="tag ${(ESTADOS_T[e] || ['', 'gr'])[1]}">${(ESTADOS_T[e] || [e])[0]}</span>`;
+// Número de WhatsApp a partir de lo que escribió el cliente (mejor esfuerzo, Argentina)
+const waNum = t => { let d = String(t || '').replace(/\D/g, ''); if (d.startsWith('54')) return d; d = d.replace(/^0/, ''); return d.length >= 10 ? '549' + d.slice(-10) : ''; };
+
+// Turnos de ejemplo (modo demo)
+const tEstados = () => store.get('turno-estados', {});
+function demoTurnos(c) {
+  const sv = (c.servicios || []).filter(s => s.activo !== false);
+  if (!esServ(c) || c.plan !== 'completo' || !sv.length) return [];
+  const r = rnd(c.id.length * 131 + sv.length * 7), out = [], hoy = hoyISO();
+  const nombres = ['Marta G.','Juan P.','Lucía R.','Carlos M.','Sofía L.','Diego A.','Ana B.','Pablo S.','Vero T.','Raúl F.'];
+  for (let i = -6; i <= 9; i++) {
+    const f = dRel(hoy, i), n = Math.floor(r() * 4);
+    for (let k = 0; k < n; k++) {
+      const s = sv[Math.floor(r() * sv.length)];
+      const slots = libres(c, f, s.dur, out.map(t => ({ fecha:t.fecha, inicio:t.inicio, fin:t.inicio + t.dur })), true);
+      if (!slots.length) break;
+      const t = slots[Math.floor(r() * slots.length)];
+      out.push({ id:'T-' + c.id.slice(0, 3).toUpperCase() + (10 + out.length), comercio_id:c.id, servicio_id:s.id, servicio:s.n, fecha:f, inicio:t, dur:s.dur, precio:s.precio ?? null,
+        cliente:nombres[Math.floor(r() * nombres.length)], telefono:'11 5' + String(Math.floor(r() * 9e6)).padStart(7, '0'),
+        direccion: s.mod === 'domicilio' ? 'Calle Ejemplo ' + (100 + Math.floor(r() * 900)) : null, nota:null, modalidad:s.mod,
+        estado: f < hoy ? (r() < .85 ? 'realizado' : 'ausente') : (r() < .6 ? 'confirmado' : 'pendiente'), origen:'app', demo:true });
+    }
+  }
+  return out;
+}
+function turnosDe(cid) {
+  const c = byId(cid), st = tEstados();
+  return demoTurnos(c).concat(store.get('turnos', []).filter(t => t.comercio_id === cid)).map(t => ({ ...t, estado: st[t.id] || t.estado }));
+}
+const bloqueosDemo = cid => store.get('bloqueos', []).filter(b => b.comercio_id === cid);
+const ocupadosDemo = cid => turnosDe(cid).filter(activo).map(t => ({ fecha:t.fecha, inicio:t.inicio, fin:t.inicio + t.dur }))
+  .concat(bloqueosDemo(cid).map(b => ({ fecha:b.fecha, inicio:b.inicio, fin:b.fin, b:true })));
 
 // ---------- Conexión a Supabase ----------
 // Con url y anonKey vacíos la app funciona en modo demo (todo queda guardado en este dispositivo).
@@ -318,7 +428,7 @@ const ultimosMeses = () => [0, 1, 2, 3].map(i => mesKey(new Date(MES.y, MES.m - 
 // ---------- Pedidos de ejemplo (modo demo) ----------
 function rnd(seed) { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
 function demoPedidos(c) {
-  if (c.plan !== 'completo') return [];
+  if (c.plan !== 'completo' || esServ(c) || !(c.productos || []).length) return [];
   const r = rnd(c.id.length * 97 + c.productos.length), n = { limpito:14, rosita:11, tornillo:7 }[c.id] || 8, out = [];
   const nombres = ['Marta G.','Juan P.','Lucía R.','Carlos M.','Sofía L.','Diego A.','Ana B.','Pablo S.','Vero T.','Raúl F.'];
   for (let i = 0; i < n; i++) {
@@ -355,7 +465,7 @@ function factura(c, anuncios, comWa, mk = ui.mes) {
     if (a.espacio === 'destacado') it.push(['Destacado en rubro', P.destacado]);
     if (a.espacio === 'promo') it.push([`Promo del día (${a.dias} día${a.dias > 1 ? 's' : ''})`, P.promoDia * a.dias]);
   }
-  if (c.plan === 'completo') it.push(['Comisión ' + PCT() + ' ventas WhatsApp', comWa]);
+  if (c.plan === 'completo' && !esServ(c)) it.push(['Comisión ' + PCT() + ' ventas WhatsApp', comWa]);
   return { it, total: it.reduce((a, [, v]) => a + v, 0), nota, cuota, m };
 }
 const costoAnuncio = a => a.espacio === 'banner' ? PLATAFORMA.precios.banner : a.espacio === 'destacado' ? PLATAFORMA.precios.destacado : PLATAFORMA.precios.promoDia * a.dias;
@@ -365,6 +475,7 @@ function fromDb(c, ps) {
   return { id:c.id, nombre:c.nombre, rubro:c.rubro, plan:c.plan, color:c.color, dist:c.dist, destacado:c.destacado, desc:c.descripcion,
     whatsapp:c.whatsapp, direccion:c.direccion, horas:c.horas || { lv:[], sab:[], dom:[] }, envio:c.envio, promos:c.promos || [], banner:c.banner,
     stats:c.stats || {}, activo:c.activo, anuncios:[], pago:c.pago || pagoDefault(c.plan), pagoDesde:c.pago_desde || null,
+    tipo:c.tipo || 'comercio', servicios:Array.isArray(c.servicios) ? c.servicios : [], agenda:c.agenda || {},
     productos:(ps || []).map(p => ({ id:p.id, n:p.n, s:p.s, c:p.c, p:Number(p.p), f:p.f, col:p.col, min:p.min, off:p.off == null ? null : Number(p.off) })) };
 }
 async function cargarCatalogo() {
@@ -388,7 +499,7 @@ function obtener(key, loader) {
   return datos;
 }
 const recargar = () => { datos = { key:null }; render(); };
-async function cargarPanel(cid, mes) {
+async function cargarPanel(cid, mes, sem) {
   const [a, b] = mesRango(mes);
   const q = await Promise.all([
     sb.from('comercios').select('*').eq('id', cid).single(),
@@ -401,7 +512,16 @@ async function cargarPanel(cid, mes) {
   const bad = q.find(r => r.error); if (bad) throw bad.error;
   const [c, ps, an, me, co, pr] = q.map(r => r.data);
   const stats = { vistas:0, wa:0, llegar:0, llamadas:0 }; me.forEach(x => stats[x.tipo] = x.n);
-  return { c: fromDb(c, []), ps: ps.map(p => ({ ...p, total:Number(p.total) })), anuncios:an, stats, cobrado: !!(co[0] && co[0].cobrado), productos:pr };
+  const out = { c: fromDb(c, []), ps: ps.map(p => ({ ...p, total:Number(p.total) })), anuncios:an, stats, cobrado: !!(co[0] && co[0].cobrado), productos:pr, turnos:[], bloqueos:[] };
+  if (out.c.tipo === 'servicio') {
+    const hoy = hoyISO(), x = await Promise.all([
+      sb.from('turnos').select('*').eq('comercio_id', cid).gte('fecha', sem).lte('fecha', dRel(sem, 6)).order('fecha').order('inicio'),
+      sb.from('bloqueos').select('*').eq('comercio_id', cid).gte('fecha', sem < hoy ? sem : hoy).order('fecha').limit(200),
+    ]);
+    const e = x.find(r => r.error);
+    if (e) out.faltaTurnos = e.error.message; else { out.turnos = x[0].data.map(t => ({ ...t, precio: t.precio == null ? null : Number(t.precio) })); out.bloqueos = x[1].data; }
+  }
+  return out;
 }
 async function cargarAdmin(mes) {
   const [a, b] = mesRango(mes);
@@ -433,22 +553,22 @@ function calc(c, items, entrega) {
 }
 
 // ---------- Vistas ----------
-let ui = { mes: mesKey(new Date()), rubro:'Todos', q:'', cat:{}, entrega:'envio', paso:'carrito', verComo:'limpito', filtroCobro:'Todos', pago:'Efectivo' };
+let ui = { mes: mesKey(new Date()), rubro:'Todos', q:'', cat:{}, entrega:'envio', paso:'carrito', verComo:'limpito', filtroCobro:'Todos', pago:'Efectivo', rubroS:'Todos', dia: isoD(new Date()), agForm:null };
 const root = $('#root');
 function go(h) { if (location.hash === h) render(); else location.hash = h; }
 addEventListener('hashchange', () => { closeSheet(); render(); scrollTo(0, 0); });
 
 function bottomNav(on) {
-  const pend = store.get('pedidos', []).length;
+  const hoy = hoyISO(), pend = store.get('pedidos', []).length + store.get('mis-turnos', []).filter(t => t.fecha >= hoy && activo({ estado: estadoMio(t) })).length;
   const a = (h, k, ico, txt) => `<a href="${h}" class="${on === k ? 'on' : ''}" ${on === k ? 'aria-current="page"' : ''}>${ic(ico)}${txt}</a>`;
-  return `<nav class="bot">${a('#/', 'home', 'home', 'Inicio')}${a('#/promos', 'promos', 'gift', 'Promos')}${a('#/pedidos', 'pedidos', 'bag', 'Mis pedidos' + (pend ? ` (${pend})` : ''))}${a('#/comercios', 'mas', 'store', 'Comercios')}</nav>`;
+  return `<nav class="bot">${a('#/', 'home', 'home', 'Inicio')}${a('#/servicios', 'serv', 'cal', 'Servicios')}${a('#/promos', 'promos', 'gift', 'Promos')}${a('#/pedidos', 'pedidos', 'bag', 'Mis pedidos' + (pend ? ` (${pend})` : ''))}${a('#/comercios', 'mas', 'store', 'Comercios')}</nav>`;
 }
 function topHeader(withSearch = true) {
   return `<header class="top">
     <div class="row sp"><a href="#/" class="logo">${ic('pin', 28, 'stroke="#FDE68A" stroke-width="2.2"')}${esc(PLATAFORMA.nombre)}</a>
       <button class="pill" data-a="install" id="installBtn">⤓ Instalar</button></div>
     ${withSearch ? `<label class="bsel"><span style="opacity:.85">Tu barrio:</span><select aria-label="Barrio"><option>${esc(PLATAFORMA.barrio)}</option>${PLATAFORMA.proximamente.map(b => `<option disabled>${esc(b)} (próximamente)</option>`).join('')}</select></label>
-    <label class="search">${ic('search', 20)}<input id="q" type="search" placeholder="Buscá comercios o productos" value="${esc(ui.q)}" autocomplete="off" aria-label="Buscar"></label>` : ''}
+    <label class="search">${ic('search', 20)}<input id="q" type="search" placeholder="Buscá comercios, productos o servicios" value="${esc(ui.q)}" autocomplete="off" aria-label="Buscar"></label>` : ''}
   </header>`;
 }
 function shopCard(c) {
@@ -458,7 +578,8 @@ function shopCard(c) {
     <div style="flex:1;display:flex;flex-direction:column;gap:3px">
       <div class="row" style="gap:6px"><span class="nm">${esc(c.nombre)}</span>${c.destacado ? '<span class="tag ad" style="font-size:11px">Destacado</span>' : ''}</div>
       <span class="sub">${esc(c.rubro)} · ${esc(c.dist)} · <span class="${e.abierto ? 'open' : 'closed'}">${e.abierto ? 'Abierto' : 'Cerrado'}</span></span>
-      ${c.plan === 'completo' ? `<span class="tag ok row" style="gap:4px">${ic('cart', 13)}Compra online · Envío ${money(c.envio.costo)}</span>` : '<span class="tag gr">Consultá por WhatsApp</span>'}
+      ${esServ(c) ? (c.plan === 'completo' ? `<span class="tag ok row" style="gap:4px">${ic('cal', 13)}Turnos online</span>` : '<span class="tag gr">Turnos por WhatsApp</span>')
+        : c.plan === 'completo' ? `<span class="tag ok row" style="gap:4px">${ic('cart', 13)}Compra online · Envío ${money((c.envio || {}).costo || 0)}</span>` : '<span class="tag gr">Consultá por WhatsApp</span>'}
     </div>${ic('chev', 20, 'style="color:#A8A29E;flex:none"')}</a>`;
 }
 function allPromos() { return COMERCIOS.filter(c => c.activo !== false).flatMap(c => (c.promos || []).map(p => ({ ...p, c }))); }
@@ -468,8 +589,9 @@ function promoCard(p) {
 
 function viewHome() {
   const q = ui.q.trim().toLowerCase();
-  const match = c => !q || (c.nombre + ' ' + c.rubro + ' ' + (c.productos || []).map(p => p.n).join(' ')).toLowerCase().includes(q);
-  const list = COMERCIOS.filter(c => c.activo !== false && (ui.rubro === 'Todos' || c.rubro === ui.rubro) && match(c))
+  const match = c => !q || (c.nombre + ' ' + c.rubro + ' ' + (c.productos || []).map(p => p.n).join(' ') + ' ' + (c.servicios || []).map(x => x.n).join(' ')).toLowerCase().includes(q);
+  const servs = COMERCIOS.filter(c => c.activo !== false && esServ(c));
+  const list = COMERCIOS.filter(c => c.activo !== false && (q ? true : !esServ(c)) && (ui.rubro === 'Todos' || c.rubro === ui.rubro) && match(c))
     .sort((a, b) => (b.destacado - a.destacado) || (b.plan === 'completo') - (a.plan === 'completo'));
   const bans = COMERCIOS.filter(c => c.activo !== false && c.banner && c.banner.titulo);
   const last = store.get('pedidos', [])[0];
@@ -477,6 +599,7 @@ function viewHome() {
   <main>
     ${bans.length ? `<div class="hs" style="scroll-snap-type:x mandatory">${bans.map((ban, i) => `<a href="#/c/${ban.id}" class="banner" style="flex:none;width:${bans.length > 1 ? '88%' : '100%'};scroll-snap-align:center"><span class="k">Publicidad</span><span style="font-size:13px;font-weight:600;color:#FED7AA">${esc(ban.nombre)}${ban.dist ? ' · a ' + esc(ban.dist) : ''}</span><b>${esc(ban.banner.titulo)}</b><span style="font-size:14px;color:#FFEDD5">${esc(ban.banner.sub || '')}</span>${bans.length > 1 ? `<span class="dots">${bans.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span>` : ''}</a>`).join('')}</div>` : ''}
     ${last && byId(last.comercio) ? `<button class="card row" data-a="repeat" style="padding:14px;text-align:left;border-color:#A7F3D0;background:#ECFDF5">${ic('repeat', 22, 'style="color:#047857;flex:none"')}<span style="flex:1"><b style="display:block">Repetir último pedido</b><span class="sub">${esc(byId(last.comercio).nombre)} · ${money(last.total)}</span></span>${ic('chev', 20)}</button>` : ''}
+    ${servs.length && !q ? `<a href="#/servicios" class="card row svc" style="border-color:#99F6E4;background:#F0FDFA">${ic('cal', 26, 'style="color:var(--brand);flex:none"')}<span style="flex:1"><b style="display:block">Servicios y turnos online</b><span class="sub">${esc([...new Set(servs.map(c => c.rubro))].slice(0, 3).join(', '))}${servs.length > 3 ? ' y más' : ''} · ${servs.length} en el barrio</span></span>${ic('chev', 20)}</a>` : ''}
     <section class="sec"><h2>Rubros</h2><div class="hs">${['Todos', ...RUBROS].map(r => `<button class="chip ${ui.rubro === r ? 'on' : ''}" data-a="rubro" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div></section>
     ${!q && ui.rubro === 'Todos' ? `<section class="sec"><div class="row sp"><h2>Promos del barrio</h2><a href="#/promos" class="sub" style="font-weight:600;color:var(--brand)">Ver todas</a></div><div class="hs">${allPromos().slice(0, 6).map(promoCard).join('')}</div></section>` : ''}
     <section class="sec"><div class="row sp"><h2>${ui.rubro === 'Todos' ? 'Comercios en ' + esc(PLATAFORMA.barrio) : esc(ui.rubro)}</h2><span class="sub">${list.length} comercio${list.length === 1 ? '' : 's'}</span></div>
@@ -494,17 +617,28 @@ function viewPromos() {
 
 function viewShop(c) {
   const e = estado(c), wa = waLink(c.whatsapp, `Hola ${c.nombre}! Te escribo desde ${PLATAFORMA.nombre}.`);
+  const soloDom = esServ(c) && (c.servicios || []).length && c.servicios.every(x => x.mod === 'domicilio');
   const head = `<div class="hero" style="background:${c.color}"><svg width="100%" height="150" viewBox="0 0 390 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="330" cy="30" r="90" fill="#fff" opacity=".12"/><circle cx="50" cy="150" r="70" fill="#000" opacity=".12"/></svg>
     <a href="#/" class="ib" style="left:14px" aria-label="Volver">${ic('back', 22)}</a></div>`;
   const info = `<section class="card" style="padding:18px;display:flex;flex-direction:column;gap:8px;margin-top:-50px;position:relative">
       <div class="row" style="gap:12px"><div class="av" style="width:60px;height:60px;background:${c.color}">${esc(c.nombre[0])}</div><div><h1 style="font-size:22px;font-weight:800">${esc(c.nombre)}</h1><span class="sub" style="font-size:14px">${esc(c.rubro)} · a ${esc(c.dist)}</span></div></div>
-      <div class="facts"><span class="tag ${e.abierto ? 'ok' : 'red'}">${esc(e.txt)}</span>${c.plan === 'completo' ? '<span class="tag ok">Compra online</span>' : ''}</div>
+      <div class="facts"><span class="tag ${e.abierto ? 'ok' : 'red'}">${esc(e.txt)}</span>${c.plan === 'completo' ? `<span class="tag ok">${esServ(c) ? 'Turnos online' : 'Compra online'}</span>` : ''}</div>
       <p style="margin:2px 0 0;color:#44403C;font-size:15px">${esc(c.desc)}</p></section>
-    <section class="acts"><a class="act wa" href="${wa}" target="_blank" rel="noopener" data-stat="wa">${ic('wa', 24)}WhatsApp</a><a class="act" href="${c.whatsapp ? 'tel:+' + esc(c.whatsapp) : '#'}" data-a="${c.whatsapp ? '' : 'nophone'}" data-stat="llamadas">${ic('phone', 24)}Llamar</a><a class="act" data-stat="llegar" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.direccion + ', ' + PLATAFORMA.barrio)}">${ic('nav', 24)}Cómo llegar</a></section>`;
+    <section class="acts" ${soloDom ? 'style="grid-template-columns:repeat(2,minmax(0,1fr))"' : ''}><a class="act wa" href="${wa}" target="_blank" rel="noopener" data-stat="wa">${ic('wa', 24)}WhatsApp</a><a class="act" href="${c.whatsapp ? 'tel:+' + esc(c.whatsapp) : '#'}" data-a="${c.whatsapp ? '' : 'nophone'}" data-stat="llamadas">${ic('phone', 24)}Llamar</a>${soloDom ? '' : `<a class="act" data-stat="llegar" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.direccion + ', ' + PLATAFORMA.barrio)}">${ic('nav', 24)}Cómo llegar</a>`}</section>`;
   const promos = c.promos.length ? `<section class="sec"><h2>Promos vigentes</h2>${c.promos.map(p => `<div class="card row" style="padding:14px;gap:12px;border-color:#FED7AA"><span class="av" style="width:52px;height:52px;font-size:15px;background:var(--adbg);color:var(--ad)">${esc(p.badge)}</span><span><b style="display:block">${esc(p.titulo)}</b><span class="sub">${esc(p.cuando)}</span></span></div>`).join('')}</section>` : '';
   const horas = `<section class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px"><h2 style="font-size:18px">Horarios y dirección</h2>
-      ${[['Lunes a viernes', c.horas.lv], ['Sábados', c.horas.sab], ['Domingos', c.horas.dom]].map(([d, r]) => `<div class="row sp" style="font-size:15px"><span style="color:var(--mut)">${d}</span><b style="font-weight:600">${horarioTxt(r)}</b></div>`).join('')}
-      <div class="row" style="font-size:15px;border-top:1px solid var(--line);padding-top:10px">${ic('pin', 20, 'style="color:var(--brand);flex:none"')}${esc(c.direccion)}, ${esc(PLATAFORMA.barrio)}</div></section>`;
+      ${(c.agenda && c.agenda.horas ? [1, 2, 3, 4, 5, 6, 0].map(d => [DIAS[d], c.agenda.horas[d] || []]) : [['Lunes a viernes', c.horas.lv], ['Sábados', c.horas.sab], ['Domingos', c.horas.dom]]).map(([d, r]) => `<div class="row sp" style="font-size:15px"><span style="color:var(--mut)">${d}</span><b style="font-weight:600">${horarioTxt(r)}</b></div>`).join('')}
+      <div class="row" style="font-size:15px;border-top:1px solid var(--line);padding-top:10px">${ic('pin', 20, 'style="color:var(--brand);flex:none"')}${soloDom ? 'Atiende a domicilio en ' + esc(PLATAFORMA.barrio) : esc(c.direccion) + ', ' + esc(PLATAFORMA.barrio)}</div></section>`;
+  if (esServ(c)) {
+    const sv = (c.servicios || []).filter(x => x.activo !== false), on = c.plan === 'completo';
+    const lista = `<section class="sec"><h2>Servicios</h2>${sv.length ? sv.map(x => `<div class="card svc"><div style="flex:1;display:flex;flex-direction:column;gap:3px"><b>${esc(x.n)}</b><span class="sub" style="font-size:14px">${Number(x.dur)} min · ${MODS[x.mod] || MODS.local}</span><span style="font-weight:800">${esc(precioServ(x))}</span></div>${on ? `<button class="btn sm go" data-a="tpedir" data-v="${esc(x.id)}" aria-label="Reservar ${esc(x.n)}">Reservar</button>` : ''}</div>`).join('') : '<p class="note" style="margin:0">Todavía no cargó sus servicios. Escribile por WhatsApp.</p>'}</section>`;
+    return `<div class="app shopview">${head}<main style="padding-top:0">${info}
+      ${on && sv.length ? `<button class="btn go" data-a="tpedir" data-v="${esc(sv[0].id)}">${ic('cal', 20)}Pedir turno online</button>` : ''}
+      ${lista}${on ? '' : `<section class="row" style="gap:10px;align-items:flex-start;border:1px dashed var(--line2);border-radius:16px;padding:14px;background:#FAFAF9">${ic('info', 22, 'style="flex:none;color:var(--mut)"')}<span><b style="display:block">Turnos por WhatsApp</b><span class="note">Escribile para pedir turno o consultar.</span></span></section>`}
+      ${promos}${horas}
+      ${on ? `<p class="note" style="text-align:center;margin:0">El turno lo confirma ${esc(c.nombre)}. El pago se arregla directamente con el profesional.</p>` : ''}
+    </main>${bottomNav('')}</div>`;
+  }
   if (c.plan !== 'completo') {
     return `<div class="app">${head}<main style="padding-top:0">${info}${promos}${horas}
       <section class="row" style="gap:10px;align-items:flex-start;border:1px dashed var(--line2);border-radius:16px;padding:14px;background:#FAFAF9">${ic('info', 22, 'style="flex:none;color:var(--mut)"')}<span><b style="display:block">Este comercio no vende por la app</b><span class="note">Escribile por WhatsApp para encargar o pasá por el local.</span></span></section>
@@ -535,13 +669,13 @@ function viewShop(c) {
 
 function viewPedidos() {
   const ps = store.get('pedidos', []), st = estados();
-  return `<div class="app">${topHeader(false)}<main><section class="sec"><h1 style="font-size:24px">Mis pedidos</h1>
+  return `<div class="app">${topHeader(false)}<main>${misTurnosHtml()}<section class="sec"><h1 style="font-size:24px">Mis pedidos</h1>
   ${ps.length ? ps.map(p => { const c = byId(p.comercio); if (!c) return ''; const e = st[p.id] || p.estado;
     return `<div class="card" style="padding:14px;display:flex;flex-direction:column;gap:8px"><div class="row sp"><b>${esc(c.nombre)}</b><span class="tag ${e === 'entregado' ? 'ok' : e === 'cancelado' ? 'red' : 'ad'}">${esc(e[0].toUpperCase() + e.slice(1))}</span></div>
     <span class="sub">#${esc(p.id)} · ${new Date(p.fecha).toLocaleDateString('es-AR')} · ${Object.values(p.items).reduce((a, b) => a + b, 0)} productos · <b style="color:var(--ink)">${money(p.total)}</b></span>
     <div class="row" style="gap:8px"><button class="btn sm ol" data-a="reorder" data-v="${esc(p.id)}">${ic('repeat', 18)}Repetir</button><a class="btn sm wa" target="_blank" rel="noopener" href="${waLink(c.whatsapp, `Hola ${c.nombre}! Consulto por mi pedido #${p.id} de ${PLATAFORMA.nombre}.`)}">${ic('wa', 18)}Consultar</a></div></div>`; }).join('')
   : `<div class="card" style="padding:24px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center"><b>Todavía no hiciste pedidos</b><span class="note">Los comercios con “Compra online” te dejan armar el pedido acá y mandarlo por WhatsApp.</span><a href="#/" class="btn">Ver comercios</a></div>`}
-  <p class="note">Los pedidos quedan guardados en este celular.</p></section></main>${bottomNav('pedidos')}</div>`;
+  <p class="note">Los pedidos y turnos quedan guardados en este celular.</p></section></main>${bottomNav('pedidos')}</div>`;
 }
 
 function viewComercios() {
@@ -551,7 +685,8 @@ function viewComercios() {
   return `<div class="app">${topHeader(false)}<main>
     <section class="sec"><h1 style="font-size:26px;line-height:1.15">Sumá tu comercio a ${esc(PLATAFORMA.nombre)}</h1><p style="margin:0;color:var(--mut)">Los vecinos de ${esc(PLATAFORMA.barrio)} te encuentran, te escriben por WhatsApp y, con el plan Completo, te compran desde la app. Cada comercio hace sus entregas.</p></section>
     ${plan('Publicidad', money(G.publicidad.trimestral.precio) + '<span style="font-size:15px;font-weight:600"> por trimestre</span>', ['Ficha con WhatsApp, llamada y cómo llegar', 'Tus promos en “Promos del barrio”', 'Estadísticas: vistas y clics de vecinos'], `<a class="btn ol" href="${wa}" target="_blank" rel="noopener">Quiero este plan</a>`)}
-    ${plan('Completo', money(G.completo.promo.precio) + '<span style="font-size:15px;font-weight:600"> el primer trimestre (promo) + ' + PCT() + ' de las ventas</span><span style="display:block;font-size:14px;font-weight:600;color:var(--mut);margin-top:4px">Después, renovación optativa: ' + money(G.completo.mensual.precio) + ' por mes o ' + money(G.completo.semestral.precio) + ' por semestre</span>', ['Todo lo del plan Publicidad', 'Tienda online con carrito y descuentos por cantidad', 'Pedidos por WhatsApp y cobro con Mercado Pago (próximamente)', 'Panel de pedidos y reporte de ventas'], `<a class="btn go" href="${wa}" target="_blank" rel="noopener">Quiero vender online</a>`, true)}
+    ${plan('Completo', money(G.completo.promo.precio) + '<span style="font-size:15px;font-weight:600"> el primer trimestre (promo) + ' + PCT() + ' de las ventas</span><span style="display:block;font-size:14px;font-weight:600;color:var(--mut);margin-top:4px">Después, renovación optativa: ' + money(G.completo.mensual.precio) + ' por mes o ' + money(G.completo.semestral.precio) + ' por semestre</span>', ['Todo lo del plan Publicidad', 'Comercios: tienda online con carrito y descuentos por cantidad', 'Servicios y profesionales: turnos online y agenda en el panel', 'Pedidos por WhatsApp y cobro con Mercado Pago (próximamente)', 'Panel de pedidos y reporte de ventas'], `<a class="btn go" href="${wa}" target="_blank" rel="noopener">Quiero vender online</a>`, true)}
+    <section class="card" style="padding:18px;display:flex;flex-direction:column;gap:8px;border-color:#99F6E4;background:#F0FDFA"><h2 style="font-size:18px">¿Das un servicio?</h2><p style="margin:0;font-size:15px">Peluquerías, salud, oficios, clases, estudios y profesionales: con el plan Completo tus clientes ven tus horarios libres y reservan turno solos. Vos confirmás, bloqueás días y cargás los turnos del teléfono desde tu panel.</p></section>
     <section class="card" style="padding:18px;display:flex;flex-direction:column;gap:8px"><h2 style="font-size:18px">Espacios publicitarios extra</h2>
       ${[['Banner del barrio (inicio)', money(P.banner) + '/mes'], ['Destacado en tu rubro', money(P.destacado) + '/mes'], ['Promo del día', money(P.promoDia) + '/día']].map(([a, b]) => `<div class="row sp" style="font-size:15px"><span>${a}</span><b>${b}</b></div>`).join('')}</section>
     ${REAL ? `<section class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:18px">¿Ya sos comercio adherido?</h2><p class="note" style="margin:0">Entrá con tu usuario para ver tus pedidos, tus anuncios y tu factura.</p><a class="btn" style="align-self:flex-start" href="#/ingresar">Ingresar a mi panel</a></section>`
@@ -602,17 +737,18 @@ function viewPanel() {
     cid = perfil.rol === 'admin' ? ui.verComo : perfil.comercio_id;
     if (perfil.rol === 'admin' && !COMERCIOS.some(x => x.id === cid)) cid = COMERCIOS[0] && COMERCIOS[0].id;
     if (!cid) return panelMsg('Panel del comercio', 'Tu usuario todavía no tiene un comercio asignado. Pedile a la administración que te lo asigne.');
-    const d = obtener('panel:' + cid + ':' + ui.mes, () => cargarPanel(cid, ui.mes)); if (!d.v) return estadoCarga('Panel del comercio', d);
+    const sem = lunesDe(ui.dia), d = obtener('panel:' + cid + ':' + ui.mes + ':' + sem, () => cargarPanel(cid, ui.mes, sem)); if (!d.v) return estadoCarga('Panel del comercio', d);
     m = d.v;
   } else {
     const c = byId(ui.verComo) || COMERCIOS[0];
-    m = { c, ps: pedidosDe(c.id), anuncios: c.anuncios, stats: c.stats, cobrado: store.get('cobros', {})[c.id] ?? c.cobrado, productos: null };
+    m = { c, ps: pedidosDe(c.id), anuncios: c.anuncios, stats: c.stats, cobrado: store.get('cobros', {})[c.id] ?? c.cobrado, productos: null, turnos: esServ(c) ? turnosDe(c.id) : [], bloqueos: bloqueosDemo(c.id) };
   }
   const c = m.c, comp = c.plan === 'completo', v = resumen(m.ps), f = factura(c, m.anuncios, v.comWa), nombreMes = REAL ? mesNombre(ui.mes) : MES.nombre + ' ' + MES.y;
   const k = (l, val, s) => `<div class="card kpi"><span class="sub">${l}</span><b>${val}</b>${s ? `<span class="sub">${s}</span>` : ''}</div>`;
   const esp = { banner:'Banner del barrio', destacado:'Destacado en rubro', promo:'Promo del día' };
   const next = { pendiente:'en camino', 'en camino':'entregado' };
-  const verComo = !REAL || perfil.rol === 'admin' ? `<label class="row" style="font-size:14px;color:#D6D3D1">Ver como <select data-a="vercomo" aria-label="Comercio">${COMERCIOS.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.nombre)} · ${x.plan === 'completo' ? 'Completo' : 'Publicidad'}</option>`).join('')}</select></label>` : '';
+  const verComo = !REAL || perfil.rol === 'admin' ? `<label class="row" style="font-size:14px;color:#D6D3D1">Ver como <select data-a="vercomo" aria-label="Comercio">${COMERCIOS.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.nombre)} · ${esServ(x) ? 'Servicio · ' : ''}${x.plan === 'completo' ? 'Completo' : 'Publicidad'}</option>`).join('')}</select></label>` : '';
+  if (esServ(c)) return panelServicio(m, c, f, nombreMes, verComo);
   const cliente = p => `${esc(p.cliente)}${p.telefono ? `<div class="sub">${esc(p.telefono)}${p.entrega === 'envio' && p.direccion ? ' · ' + esc(p.direccion) : p.entrega === 'retiro' ? ' · retira' : ''}</div>` : ''}`;
   const detalle = p => Array.isArray(p.items) ? `<div class="sub">${p.items.map(i => `${i.q} × ${esc(i.n)}`).join(', ')}</div>` : '';
   return `<div>${panelTop('Panel del comercio', selMes() + verComo)}
@@ -733,7 +869,7 @@ function viewAdminComercios() {
   return `<div>${panelTop('Administración')}<div class="pw">${demoNote()}${adminTabs('com')}
     <div class="row sp" style="flex-wrap:wrap;gap:10px"><h1 style="font-size:26px;font-weight:800">Comercios</h1><a class="btn" href="#/admin/comercio/nuevo">+ Nuevo comercio</a></div>
     <section class="card box"><div class="tw"><table class="t" style="min-width:680px"><thead><tr><th>Comercio</th><th>Rubro</th><th>Plan</th><th>WhatsApp</th><th>Estado</th><th></th></tr></thead><tbody>
-    ${cs.map(c => `<tr><th><span class="row" style="gap:10px"><span class="av" style="width:36px;height:36px;font-size:15px;border-radius:10px;background:${esc(c.color)}">${esc(c.nombre[0])}</span>${esc(c.nombre)}</span></th><td>${esc(c.rubro)}</td>
+    ${cs.map(c => `<tr><th><span class="row" style="gap:10px"><span class="av" style="width:36px;height:36px;font-size:15px;border-radius:10px;background:${esc(c.color)}">${esc(c.nombre[0])}</span>${esc(c.nombre)}${esServ(c) ? ' <span class="tag bl">Servicio</span>' : ''}</span></th><td>${esc(c.rubro)}</td>
       <td><span class="tag ${c.plan === 'completo' ? 'ok' : 'ad'}">${c.plan === 'completo' ? 'Completo' : 'Publicidad'}</span></td><td>${c.whatsapp ? esc(c.whatsapp) : '<span class="sub">Sin cargar</span>'}</td>
       <td><span class="tag ${c.activo === false ? 'gr' : 'ok'}">${c.activo === false ? 'Pausado' : 'Visible'}</span></td>
       <td style="white-space:nowrap"><a class="btn sm ol" href="#/admin/comercio/${c.id}">Editar</a> <button class="btn sm ol" data-a="verpanel" data-v="${c.id}">Ver su panel</button> <button class="btn sm ol" data-a="pausar" data-v="${c.id}" data-on="${c.activo === false ? '1' : '0'}">${c.activo === false ? 'Activar' : 'Pausar'}</button></td></tr>`).join('')}
@@ -745,7 +881,7 @@ function viewAdminComercio(id) {
   if (REAL) { const g = guard(true); if (g) return g; }
   const nuevo = id === 'nuevo';
   let c, productos;
-  if (nuevo) { c = { id:'', nombre:'', rubro:RUBROS[0], plan:'publicidad', color:'#0F766E', dist:'', destacado:false, desc:'', whatsapp:'', direccion:'', horas:{ lv:[[9,19]], sab:[[9,13]], dom:[] }, envio:null, promos:[], banner:null, activo:true }; productos = []; }
+  if (nuevo) { c = { id:'', tipo:'comercio', servicios:[], agenda:{}, nombre:'', rubro:RUBROS[0], plan:'publicidad', color:'#0F766E', dist:'', destacado:false, desc:'', whatsapp:'', direccion:'', horas:{ lv:[[9,19]], sab:[[9,13]], dom:[] }, envio:null, promos:[], banner:null, activo:true }; productos = []; }
   else if (REAL) { const d = obtener('com:' + id, () => cargarComercio(id)); if (!d.v) return estadoCarga('Administración', d); c = d.v.c; productos = d.v.productos; }
   else { c = byId(id); if (!c) return panelMsg('Administración', 'No existe ese comercio.', '<a class="btn" href="#/admin/comercios">Volver</a>'); productos = c.productos.map(p => ({ ...p, activo: p.activo !== false })); }
   const e = c.envio || { costo:1500, gratisDesde:30000, demora:'en el día' };
@@ -757,8 +893,9 @@ function viewAdminComercio(id) {
       <h2>Datos del comercio</h2>
       <div class="grid" style="gap:12px">
         ${inp('nombre', 'Nombre', c.nombre, 'required maxlength="60"')}
-        <label class="f">Rubro<select name="rubro">${[...new Set([...RUBROS, c.rubro])].map(r => `<option ${r === c.rubro ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
-        <label class="f">Plan<select name="plan"><option value="publicidad" ${c.plan === 'publicidad' ? 'selected' : ''}>Publicidad</option><option value="completo" ${c.plan === 'completo' ? 'selected' : ''}>Completo (+ ${PCT()} de las ventas)</option></select></label>
+        <label class="f">Tipo<select name="tipo"><option value="comercio" ${!esServ(c) ? 'selected' : ''}>Comercio (vende productos)</option><option value="servicio" ${esServ(c) ? 'selected' : ''}>Servicio / profesional (toma turnos)</option></select></label>
+        <label class="f">Rubro<select name="rubro"><optgroup label="Comercios">${RUBROS.map(r => `<option ${r === c.rubro ? 'selected' : ''}>${esc(r)}</option>`).join('')}</optgroup><optgroup label="Servicios">${RUBROS_SERV.map(r => `<option ${r === c.rubro ? 'selected' : ''}>${esc(r)}</option>`).join('')}</optgroup>${[...RUBROS, ...RUBROS_SERV].includes(c.rubro) ? '' : `<option selected>${esc(c.rubro)}</option>`}</select></label>
+        <label class="f">Plan<select name="plan"><option value="publicidad" ${c.plan === 'publicidad' ? 'selected' : ''}>Publicidad</option><option value="completo" ${c.plan === 'completo' ? 'selected' : ''}>Completo (vende online + ${PCT()}, o toma turnos)</option></select></label>
         <label class="f">Forma de pago del plan<select name="pago">${Object.entries(PLATAFORMA.pagos).map(([pl, ms]) => Object.entries(ms).map(([k, m]) => `<option value="${k}" ${(c.pago || pagoDefault(c.plan)) === k && c.plan === pl ? 'selected' : ''}>${pl === 'completo' ? 'Completo' : 'Publicidad'} · ${esc(m.txt)} · ${money(m.precio)}</option>`).join('')).join('')}</select></label>
         <label class="f">Paga desde (mes)<input name="pago_desde" type="month" value="${esc(c.pagoDesde || mesKey(new Date()))}"></label>
         ${inp('whatsapp', 'WhatsApp (549 + área sin 0 + número sin 15)', c.whatsapp, 'inputmode="numeric" pattern="[0-9]{10,15}" placeholder="5491123456789"')}
@@ -770,14 +907,15 @@ function viewAdminComercio(id) {
       <label class="f">Descripción<textarea name="descripcion" maxlength="300" style="height:80px;padding:10px 12px">${esc(c.desc)}</textarea></label>
       <h2 style="margin-top:6px">Horarios</h2><p class="note" style="margin:0">Escribí los rangos así: <b>9 a 13, 16:30 a 20</b>. Dejalo vacío si cierra ese día.</p>
       <div class="grid" style="gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${inp('h_lv', 'Lunes a viernes', formatHoras(c.horas.lv))}${inp('h_sab', 'Sábados', formatHoras(c.horas.sab))}${inp('h_dom', 'Domingos', formatHoras(c.horas.dom))}</div>
-      <h2 style="margin-top:6px">Envío <span class="sub" style="font-weight:400">(solo plan Completo)</span></h2>
+      <h2 style="margin-top:6px">Envío <span class="sub" style="font-weight:400">(solo comercios con plan Completo)</span></h2>
       <div class="grid" style="gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${inp('envio_costo', 'Costo de envío ($)', e.costo, 'type="number" min="0"')}${inp('envio_gratis', 'Envío gratis desde ($)', e.gratisDesde, 'type="number" min="0"')}${inp('envio_demora', 'Demora', e.demora, 'maxlength="30"')}</div>
       <h2 style="margin-top:6px">Promos</h2><p class="note" style="margin:0">Aparecen en su ficha y en “Promos del barrio”. Para borrar una, dejá vacío el título.</p>
       ${promos.map((p, i) => `<div class="grid" style="gap:8px;grid-template-columns:90px 1fr 1fr">${inp('pb' + i, 'Etiqueta', p.badge, 'maxlength="8" placeholder="-20%"')}${inp('pt' + i, 'Título', p.titulo, 'maxlength="60"')}${inp('pc' + i, 'Cuándo', p.cuando, 'maxlength="60" placeholder="Hasta el domingo"')}</div>`).join('')}
       <input type="hidden" name="npromos" value="${promos.length}">
       <button class="btn" type="submit">${nuevo ? 'Crear comercio' : 'Guardar cambios'}</button>
     </form>
-    ${!nuevo && c.plan === 'completo' ? `<section class="card box"><h2>Productos</h2><p class="note" style="margin:0">El comercio también puede cambiar precios y pausar productos desde su panel.</p>
+    ${!nuevo && esServ(c) ? `<section class="card box"><h2>Servicios y turnos</h2><p class="note" style="margin:0">${(c.servicios || []).length} servicio${(c.servicios || []).length === 1 ? '' : 's'} cargado${(c.servicios || []).length === 1 ? '' : 's'}. Los servicios, precios, horarios y la agenda los maneja el profesional desde su panel.</p><button class="btn sm ol" style="align-self:flex-start" data-a="verpanel" data-v="${esc(c.id)}">Ver su panel y su agenda</button></section>`
+    : !nuevo && c.plan === 'completo' ? `<section class="card box"><h2>Productos</h2><p class="note" style="margin:0">El comercio también puede cambiar precios y pausar productos desde su panel.</p>
       ${[...productos, null].map(p => prodForm(c.id, p)).join('')}</section>` : (!nuevo ? '<p class="note">Para cargar productos, pasá el comercio al plan Completo y guardá.</p>' : '')}
   </div></div>`;
 }
@@ -850,17 +988,18 @@ async function guardarComercio(f) {
   for (let i = 0; i < n; i++) if ((fd['pt' + i] || '').trim()) promos.push({ badge: (fd['pb' + i] || '').trim() || 'Promo', titulo: fd['pt' + i].trim(), cuando: (fd['pc' + i] || '').trim() });
   const row = { nombre: fd.nombre.trim(), rubro: fd.rubro, plan: fd.plan, color: fd.color, dist: fd.dist.trim(), descripcion: fd.descripcion.trim(), whatsapp: fd.whatsapp.replace(/\D/g, ''), direccion: fd.direccion.trim(),
     horas: { lv: parseHoras(fd.h_lv), sab: parseHoras(fd.h_sab), dom: parseHoras(fd.h_dom) }, activo: !!fd.activo, promos,
-    envio: fd.plan === 'completo' ? { costo: Number(fd.envio_costo) || 0, gratisDesde: Number(fd.envio_gratis) || 0, demora: fd.envio_demora.trim() || 'en el día' } : null,
+    tipo: fd.tipo === 'servicio' ? 'servicio' : 'comercio',
+    envio: fd.plan === 'completo' && fd.tipo !== 'servicio' ? { costo: Number(fd.envio_costo) || 0, gratisDesde: Number(fd.envio_gratis) || 0, demora: fd.envio_demora.trim() || 'en el día' } : null,
     pago: fd.pago, pago_desde: fd.pago_desde || null };
   if (!PLATAFORMA.pagos[row.plan][row.pago]) return toast('Elegí una forma de pago del plan ' + (row.plan === 'completo' ? 'Completo' : 'Publicidad'));
   let id = id0;
   if (!id) { const base = slug(row.nombre); id = base; let k = 2; while ((REAL ? (datos.v && datos.v.comercios || COMERCIOS) : COMERCIOS).some(c => c.id === id)) id = base + k++; }
   if (REAL) {
     const { error } = id0 ? await sb.from('comercios').update(row).eq('id', id) : await sb.from('comercios').insert({ ...row, id });
-    if (error) return toast('No se pudo guardar: ' + error.message);
+    if (error) return toast('No se pudo guardar: ' + error.message + (/tipo|servicios|agenda/.test(error.message) ? ' (falta correr turnos.sql en Supabase)' : ''));
     cargarCatalogo();
   } else {
-    const c = byId(id) || { id, destacado:false, banner:null, stats:{ vistas:0, wa:0, llegar:0, llamadas:0 }, anuncios:[], productos:[], cobrado:false };
+    const c = byId(id) || { id, servicios:[], agenda:{}, destacado:false, banner:null, stats:{ vistas:0, wa:0, llegar:0, llamadas:0 }, anuncios:[], productos:[], cobrado:false };
     Object.assign(c, row, { desc: row.descripcion, pagoDesde: row.pago_desde }); if (!byId(id)) COMERCIOS.push(c); saveDemo();
   }
   toast(id0 ? 'Cambios guardados' : 'Comercio creado'); datos = { key:null };
@@ -913,11 +1052,290 @@ async function quitarAnuncio(id, cid, esp) {
   toast('Anuncio quitado');
 }
 
+function viewServicios() {
+  const q = ui.q.trim().toLowerCase(), all = COMERCIOS.filter(c => c.activo !== false && esServ(c));
+  const rubros = ['Todos', ...RUBROS_SERV.filter(r => all.some(c => c.rubro === r)), ...new Set(all.map(c => c.rubro).filter(r => !RUBROS_SERV.includes(r)))];
+  if (!rubros.includes(ui.rubroS)) ui.rubroS = 'Todos';
+  const match = c => !q || (c.nombre + ' ' + c.rubro + ' ' + (c.servicios || []).map(s => s.n).join(' ')).toLowerCase().includes(q);
+  const list = all.filter(c => (ui.rubroS === 'Todos' || c.rubro === ui.rubroS) && match(c)).sort((a, b) => (b.destacado - a.destacado) || (b.plan === 'completo') - (a.plan === 'completo'));
+  return `<div class="app">${topHeader()}
+  <main>
+    <section class="sec"><h1 style="font-size:24px">Servicios del barrio</h1><p class="sub" style="margin:0;font-size:14px">Profesionales y oficios de ${esc(PLATAFORMA.barrio)}. Los que dicen “Turnos online” te dejan reservar en el momento.</p></section>
+    ${rubros.length > 2 ? `<div class="hs">${rubros.map(r => `<button class="chip ${ui.rubroS === r ? 'on' : ''}" data-a="rubroS" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''}
+    <section class="sec"><div class="row sp"><h2>${ui.rubroS === 'Todos' ? 'Todos los servicios' : esc(ui.rubroS)}</h2><span class="sub">${list.length} servicio${list.length === 1 ? '' : 's'}</span></div>
+      ${list.map(shopCard).join('') || `<p class="card note" style="padding:20px;text-align:center;margin:0">${cargando ? 'Cargando…' : q ? `No encontramos servicios con “${esc(ui.q)}”.` : 'Todavía no hay servicios en el barrio.'}</p>`}</section>
+    <a href="#/comercios" class="cta"><span style="font-size:13px;font-weight:600;color:#99F6E4">¿Das un servicio en el barrio?</span><span style="font-size:20px;font-weight:800;line-height:1.2">Recibí turnos online y manejá tu agenda desde el celular</span><span class="btn" style="align-self:flex-start;margin-top:8px;background:#FDE68A;color:var(--brand2)">Sumarme</span></a>
+  </main>${bottomNav('serv')}</div>`;
+}
+
+// Hoja para pedir un turno
+let sheetTurno = null;
+function openTurno(c, sid) {
+  sheetShop = null;
+  sheetTurno = { c, sid, fecha:null, inicio:null, paso:'hora', ocup: REAL ? null : ocupadosDemo(c.id) };
+  if (REAL) cargarOcupados();
+  renderTurno(); $('#sheet').hidden = false; document.body.style.overflow = 'hidden';
+}
+async function cargarOcupados() {
+  const st = sheetTurno; if (!st) return; st.err = null;
+  const { data, error } = await sb.rpc('turnos_ocupados', { p_comercio: st.c.id, p_desde: hoyISO(), p_hasta: dRel(hoyISO(), agCfg(st.c).dias) });
+  if (sheetTurno !== st) return;
+  if (error) st.err = error.message; else st.ocup = data.map(o => ({ fecha:o.fecha, inicio:o.inicio, fin:o.fin }));
+  renderTurno();
+}
+function renderTurno() {
+  const st = sheetTurno; if (!st) return;
+  const c = st.c, g = agCfg(c), sv = (c.servicios || []).filter(s => s.activo !== false), s = sv.find(x => x.id === st.sid) || sv[0];
+  const prev = $('#sheet>div'), scroll = prev && prev.dataset.p === st.paso ? [prev.scrollTop, ($('#tdias') || {}).scrollLeft || 0] : null;
+  let body;
+  if (!s) body = '<p class="note">Este lugar todavía no cargó sus servicios.</p>';
+  else if (st.paso === 'listo') {
+    const r = st.res, ok = r.estado === 'confirmado';
+    body = `<div style="display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center"><div class="av" style="width:64px;height:64px;background:var(--go);font-size:30px">✓</div>
+      <h2>${ok ? '¡Turno confirmado!' : '¡Turno pedido!'}</h2>
+      <div class="card tot" style="width:100%;text-align:left"><div><span style="color:var(--mut)">Turno</span><b>#${esc(r.id)}</b></div><div><span style="color:var(--mut)">Servicio</span><span>${esc(s.n)}</span></div><div><span style="color:var(--mut)">Cuándo</span><span>${esc(cap(fechaLarga(r.fecha)))} · ${hm(r.inicio)} h</span></div></div>
+      <p class="note" style="margin:0">Se abrió WhatsApp con el detalle. Envialo para que ${esc(c.nombre)} ${ok ? 'lo tenga a mano' : 'te confirme'}. Si no podés ir, cancelalo desde “Mis pedidos”.</p>
+      <a class="btn" href="#/pedidos" style="width:100%">Ver mis turnos</a><button class="btn ol" data-a="close" style="width:100%">Cerrar</button></div>`;
+  }
+  else if (st.err) body = `<p class="note">No pudimos ver los horarios libres: ${esc(st.err)}</p><button class="btn" data-a="treload">Reintentar</button>`;
+  else if (!st.ocup) body = '<p class="note" style="text-align:center">Buscando horarios libres…</p>';
+  else if (st.paso === 'hora') {
+    const hoy = hoyISO(), dias = [];
+    for (let i = 0; i <= Math.min(g.dias, 60); i++) { const f = dRel(hoy, i); if ((horasDia(c, f) || []).length) dias.push({ f, i, n: libres(c, f, s.dur, st.ocup).length }); }
+    if (!st.fecha || !dias.some(x => x.f === st.fecha && x.n)) { st.fecha = (dias.find(x => x.n) || {}).f || null; st.inicio = null; }
+    const sl = st.fecha ? libres(c, st.fecha, s.dur, st.ocup) : [];
+    body = `${sv.length > 1 ? `<label class="f">Servicio<select data-a="tserv">${sv.map(x => `<option value="${esc(x.id)}" ${x.id === s.id ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>` : `<b style="font-size:17px">${esc(s.n)}</b>`}
+      <div class="facts"><span class="tag gr">${s.dur} min</span><span class="tag gr">${esc(precioServ(s))}</span><span class="tag bl">${MODS[s.mod] || MODS.local}</span></div>
+      <h3 style="font-size:16px">Elegí el día</h3>
+      ${dias.length ? `<div class="hs" id="tdias">${dias.map(x => `<button class="chip dia ${x.f === st.fecha ? 'on' : ''}" data-a="tdia" data-v="${x.f}" ${x.n ? '' : 'disabled'}>${x.i === 0 ? 'Hoy' : x.i === 1 ? 'Mañana' : fechaCorta(x.f)}<small>${x.n ? x.n + ' libre' + (x.n > 1 ? 's' : '') : 'Sin lugar'}</small></button>`).join('')}</div>` : ''}
+      ${st.fecha ? `<h3 style="font-size:16px">${esc(cap(fechaLarga(st.fecha)))}</h3><div class="slots">${sl.map(t => `<button class="slot ${t === st.inicio ? 'on' : ''}" data-a="thora" data-v="${t}" aria-pressed="${t === st.inicio}">${hm(t)}</button>`).join('')}</div>`
+        : `<p class="card note" style="padding:14px;margin:0">No quedan turnos libres en los próximos días. Escribile por WhatsApp a ${esc(c.nombre)}.</p>`}
+      <button class="btn go" data-a="tpaso" data-v="datos" ${st.inicio == null ? 'disabled' : ''}>${st.inicio == null ? 'Elegí un horario' : 'Continuar · ' + hm(st.inicio) + ' h'}</button>`;
+  } else {
+    const d = store.get('datos', {});
+    const lugar = s.mod === 'domicilio' ? 'A domicilio' : s.mod === 'online' ? 'Online (te pasan el link por WhatsApp)' : esc(c.direccion);
+    body = `<div class="card tot"><div><span style="color:var(--mut)">Servicio</span><b>${esc(s.n)}</b></div><div><span style="color:var(--mut)">Cuándo</span><span>${esc(cap(fechaLarga(st.fecha)))}</span></div><div><span style="color:var(--mut)">Horario</span><span>${hm(st.inicio)} a ${hm(st.inicio + s.dur)} h</span></div><div><span style="color:var(--mut)">Dónde</span><span style="text-align:right">${lugar}</span></div><div class="big"><span>Precio</span><span>${esc(precioServ(s))}</span></div></div>
+      <form id="fturno" style="display:flex;flex-direction:column;gap:12px">
+        <label class="f">Nombre<input name="nombre" required autocomplete="name" value="${esc(d.nombre)}"></label>
+        <label class="f">Teléfono (WhatsApp)<input name="tel" type="tel" required autocomplete="tel" inputmode="tel" value="${esc(d.tel)}"></label>
+        ${s.mod === 'domicilio' ? `<label class="f">Dirección en ${esc(PLATAFORMA.barrio)}<input name="dir" required autocomplete="street-address" value="${esc(d.dir)}"></label>` : ''}
+        <label class="f">Nota (opcional)<input name="nota" maxlength="300" placeholder="${s.mod === 'domicilio' ? 'Ej.: se corta la luz en la cocina' : 'Algo que quieras avisar'}"></label>
+        <p class="note" style="margin:0">${g.confirmar ? 'El turno queda confirmado al instante.' : esc(c.nombre) + ' te lo confirma por WhatsApp.'} El pago se arregla directamente con ${esc(c.nombre)}.</p>
+        <button class="btn wa" type="submit">${ic('wa', 20)}Confirmar turno</button>
+        <button class="btn ol" type="button" data-a="tpaso" data-v="hora">Cambiar horario</button>
+        ${c.whatsapp ? '' : '<p class="note" style="margin:0">Modo demo: WhatsApp se abre para que elijas a quién mandar el aviso.</p>'}
+      </form>`;
+  }
+  $('#sheet').innerHTML = `<div role="dialog" aria-modal="true" aria-label="Pedir turno" data-p="${st.paso}"><div class="row sp"><h2 style="font-size:20px">Turno en ${esc(c.nombre)}</h2><button class="ib l" data-a="close" aria-label="Cerrar">✕</button></div>${body}</div>`;
+  if (scroll) { $('#sheet>div').scrollTop = scroll[0]; if ($('#tdias')) $('#tdias').scrollLeft = scroll[1]; }
+}
+function reservarTurno(form) {
+  const st = sheetTurno, c = st.c, s = c.servicios.find(x => x.id === st.sid), fd = Object.fromEntries(new FormData(form));
+  store.set('datos', { ...store.get('datos', {}), nombre:fd.nombre, tel:fd.tel, dir: fd.dir || store.get('datos', {}).dir || '' });
+  const lugar = s.mod === 'domicilio' ? `A domicilio: ${fd.dir}, ${PLATAFORMA.barrio}` : s.mod === 'online' ? 'Online' : `En ${c.direccion}`;
+  const terminar = (r, w) => {
+    const msg = [`Hola ${c.nombre}! Pedí un turno desde ${PLATAFORMA.nombre} (#${r.id})`, '', `• ${s.n} (${s.dur} min)`, `• ${cap(fechaLarga(r.fecha))} a las ${hm(r.inicio)} h`, `• ${lugar}`, s.precio != null && s.precio !== '' ? `• Precio: ${precioServ(s)}` : '', '',
+      `Nombre: ${fd.nombre}`, `Teléfono: ${fd.tel}`, fd.nota ? `Nota: ${fd.nota}` : '', '', r.estado === 'confirmado' ? 'Figura confirmado en la app. ¡Nos vemos!' : '¿Me lo confirmás?'].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
+    store.set('mis-turnos', [{ id:r.id, token:r.token || null, comercio:c.id, servicio:s.n, fecha:r.fecha, inicio:r.inicio, dur:r.dur, estado:r.estado, real:REAL }, ...store.get('mis-turnos', [])]);
+    const url = waLink(c.whatsapp, msg); if (w) w.location.href = url; else window.open(url, '_blank');
+    st.paso = 'listo'; st.res = r; renderTurno(); render(true);
+  };
+  if (!REAL) {
+    const ocup = ocupadosDemo(c.id);
+    if (!libres(c, st.fecha, s.dur, ocup).includes(st.inicio)) { toast('Ese horario se acaba de ocupar. Elegí otro.'); Object.assign(st, { ocup, inicio:null, paso:'hora' }); return renderTurno(); }
+    const n = store.get('tseq', 100) + 1; store.set('tseq', n);
+    const t = { id:'T-' + n, comercio_id:c.id, servicio_id:s.id, servicio:s.n, fecha:st.fecha, inicio:st.inicio, dur:s.dur, precio:s.precio ?? null, cliente:fd.nombre, telefono:fd.tel,
+      direccion:fd.dir || null, nota:fd.nota || null, modalidad:s.mod, estado: agCfg(c).confirmar ? 'confirmado' : 'pendiente', origen:'app' };
+    store.set('turnos', [...store.get('turnos', []), t]);
+    return terminar(t, null);
+  }
+  const btn = form.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Reservando…';
+  const w = window.open('about:blank', '_blank');
+  sb.rpc('reservar_turno', { p_comercio:c.id, p_servicio:s.id, p_fecha:st.fecha, p_inicio:st.inicio, p_cliente:fd.nombre, p_telefono:fd.tel, p_direccion:fd.dir || null, p_nota:fd.nota || null })
+    .then(({ data, error }) => {
+      if (error) {
+        if (w) w.close(); btn.disabled = false; btn.innerHTML = ic('wa', 20) + 'Confirmar turno'; toast('No se pudo reservar: ' + error.message);
+        if (/ocupado|disponible|pasó|fuera/.test(error.message)) { Object.assign(st, { ocup:null, inicio:null, paso:'hora' }); renderTurno(); cargarOcupados(); }
+        return;
+      }
+      terminar(data, w);
+    });
+}
+// Estado actualizado de los turnos que pidió este celular
+let turnosRefrescados = 0;
+function refrescarMisTurnos() {
+  if (!REAL || !sb || Date.now() - turnosRefrescados < 20000) return;
+  const mios = store.get('mis-turnos', []).filter(t => t.real && t.token && t.fecha >= dRel(hoyISO(), -1)).slice(0, 50);
+  if (!mios.length) return;
+  turnosRefrescados = Date.now();
+  sb.rpc('estado_turnos', { p: mios.map(t => ({ id:t.id, token:t.token })) }).then(({ data }) => {
+    if (!data) return; const list = store.get('mis-turnos', []); let cambio = false;
+    data.forEach(x => { const t = list.find(y => y.id === x.id); if (t && t.estado !== x.estado) { t.estado = x.estado; cambio = true; } });
+    if (cambio) { store.set('mis-turnos', list); render(); }
+  });
+}
+const estadoMio = t => REAL ? t.estado : (tEstados()[t.id] || t.estado);
+function misTurnosHtml() {
+  const hoy = hoyISO(), ts = store.get('mis-turnos', []);
+  if (!ts.length) return '';
+  refrescarMisTurnos();
+  const prox = ts.filter(t => t.fecha >= hoy).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.inicio - b.inicio), pas = ts.filter(t => t.fecha < hoy).slice(0, 5);
+  const card = t => { const c = byId(t.comercio), e = estadoMio(t), fut = t.fecha >= hoy;
+    return `<div class="card" style="padding:14px;display:flex;flex-direction:column;gap:8px;${fut ? '' : 'opacity:.7'}"><div class="row sp"><b>${esc(c ? c.nombre : 'Servicio')}</b>${tagT(e)}</div>
+    <span>${esc(t.servicio)}</span><span class="sub" style="font-size:14px">${esc(cap(fechaLarga(t.fecha)))} · ${hm(t.inicio)} h · #${esc(t.id)}</span>
+    ${fut && activo({ estado:e }) ? `<div class="row" style="gap:8px;flex-wrap:wrap">${c ? `<a class="btn sm wa" target="_blank" rel="noopener" href="${waLink(c.whatsapp, `Hola ${c.nombre}! Te escribo por mi turno #${t.id} del ${fechaCorta(t.fecha)} a las ${hm(t.inicio)} h (${t.servicio}).`)}">${ic('wa', 18)}Consultar</a>` : ''}<button class="btn sm ol" style="color:#991B1B" data-a="tcancel" data-v="${esc(t.id)}">Cancelar turno</button></div>` : ''}</div>`; };
+  return `<section class="sec"><h2>Mis turnos</h2>${prox.map(card).join('') || '<p class="note" style="margin:0">No tenés turnos próximos.</p>'}${pas.length ? `<details><summary class="sub" style="cursor:pointer;font-weight:600">Turnos anteriores</summary><div class="sec" style="margin-top:10px">${pas.map(card).join('')}</div></details>` : ''}</section>`;
+}
+async function cancelarMiTurno(id) {
+  const list = store.get('mis-turnos', []), t = list.find(x => x.id === id); if (!t) return;
+  if (!confirm('¿Cancelar el turno del ' + fechaCorta(t.fecha) + ' a las ' + hm(t.inicio) + ' h?')) return;
+  if (REAL && t.real) {
+    const { data, error } = await sb.rpc('cancelar_turno', { p_id:id, p_token:t.token });
+    if (error || !data) return toast(error ? 'No se pudo cancelar: ' + error.message : 'Ese turno ya no se puede cancelar desde acá. Escribile por WhatsApp.');
+  } else { const s = tEstados(); s[id] = 'cancelado'; store.set('turno-estados', s); }
+  t.estado = 'cancelado'; store.set('mis-turnos', list); render(); toast('Turno cancelado');
+  const c = byId(t.comercio); if (c && c.whatsapp) window.open(waLink(c.whatsapp, `Hola ${c.nombre}! Cancelé mi turno #${t.id} del ${fechaCorta(t.fecha)} a las ${hm(t.inicio)} h. Gracias.`), '_blank');
+}
+
+// ---------- Panel de un servicio: agenda de turnos ----------
+let panelC = null;
+function panelServicio(m, c, f, nombreMes, verComo) {
+  panelC = c;
+  const hoy = hoyISO(), sem = lunesDe(ui.dia), dias = [...Array(7)].map((_, i) => dRel(sem, i)), on = c.plan === 'completo';
+  const T = (m.turnos || []).filter(t => t.fecha >= sem && t.fecha <= dias[6]), B = m.bloqueos || [];
+  const delDia = T.filter(t => t.fecha === ui.dia).sort((a, b) => a.inicio - b.inicio), bDia = B.filter(b => b.fecha === ui.dia);
+  const sv = c.servicios || [], g = agCfg(c), hDia = horasDia(c, ui.dia) || [];
+  const ocupDia = T.filter(activo).map(t => ({ fecha:t.fecha, inicio:t.inicio, fin:t.inicio + t.dur })).concat(bDia);
+  const durMin = sv.length ? Math.min(...sv.map(s => Number(s.dur) || 30)) : 30, nLibres = libres(c, ui.dia, durMin, ocupDia).length;
+  const k = (l, val, s) => `<div class="card kpi"><span class="sub">${l}</span><b>${val}</b>${s ? `<span class="sub">${s}</span>` : ''}</div>`;
+  const esp = { banner:'Banner del barrio', destacado:'Destacado en rubro', promo:'Promo del día' };
+  const acciones = t => {
+    const llego = t.fecha <= hoy;
+    if (t.estado === 'pendiente') return [['confirmado', 'Confirmar'], ...(llego ? [['realizado', 'Vino'], ['ausente', 'No vino']] : []), ['cancelado', 'Cancelar']];
+    if (t.estado === 'confirmado') return [...(llego ? [['realizado', 'Vino'], ['ausente', 'No vino']] : []), ['cancelado', 'Cancelar']];
+    if (t.estado === 'realizado') return [['ausente', 'Cambiar a “no vino”']];
+    if (t.estado === 'ausente') return [['realizado', 'Cambiar a “vino”']];
+    return [];
+  };
+  const msgCliente = t => `Hola ${t.cliente}! Te escribo de ${c.nombre} por tu turno de ${t.servicio} el ${fechaLarga(t.fecha)} a las ${hm(t.inicio)} h${t.estado === 'confirmado' ? ': está confirmado. ¡Te esperamos!' : '.'}`;
+  const turnoHtml = t => `<div class="card tur ${activo(t) || t.estado === 'realizado' ? '' : 'off'}"><div class="th"><b>${hm(t.inicio)}</b><span>${hm(t.inicio + t.dur)}</span></div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:4px"><div class="row sp" style="flex-wrap:wrap;gap:6px"><b>${esc(t.servicio)}</b>${tagT(t.estado)}</div>
+      <span style="font-size:15px">${esc(t.cliente)} · <a href="tel:${esc(String(t.telefono).replace(/[^\d+]/g, ''))}" style="color:var(--brand);font-weight:600">${esc(t.telefono)}</a></span>
+      ${t.direccion ? `<span class="sub" style="font-size:14px">A domicilio: ${esc(t.direccion)}</span>` : t.modalidad === 'online' ? '<span class="sub" style="font-size:14px">Online</span>' : ''}${t.nota ? `<span class="sub" style="font-size:14px">Nota: ${esc(t.nota)}</span>` : ''}
+      <span class="sub">#${esc(t.id)}${t.origen === 'manual' ? ' · cargado a mano' : ' · pedido por la app'}${t.precio != null ? ' · ' + money(t.precio) : ''}</span>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">${acciones(t).map(([e, l]) => `<button class="btn sm ${e === 'confirmado' || (e === 'realizado' && activo(t)) ? '' : 'ol'}" ${e === 'cancelado' ? 'style="color:#991B1B"' : ''} data-a="testado" data-v="${esc(t.id)}" data-e="${e}">${l}</button>`).join('')}
+        ${activo(t) && waNum(t.telefono) ? `<a class="btn sm wa" target="_blank" rel="noopener" href="${waLink(waNum(t.telefono), msgCliente(t))}">${ic('wa', 18)}Escribirle</a>` : ''}</div></div></div>`;
+  const bloqHtml = b => `<div class="card row" style="padding:10px 12px;gap:10px;background:#F5F5F4"><span style="flex:1"><b>${b.inicio === 0 && b.fin === 1440 ? 'Día bloqueado' : 'Bloqueado de ' + hm(b.inicio) + ' a ' + hm(b.fin)}</b>${b.motivo ? ' · ' + esc(b.motivo) : ''}</span><button class="btn sm ol" data-a="delbloq" data-v="${esc(b.id)}">Quitar</button></div>`;
+  const formTurno = `<form id="fturnoman" class="card box" style="border-style:dashed"><h3 style="font-size:17px">Cargar un turno a mano</h3><p class="note" style="margin:0">Para los turnos que te piden por teléfono o en persona. Así no se superponen con los de la app.</p>
+    <div class="grid" style="gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <label class="f">Servicio<select name="sid" required>${sv.map(s => `<option value="${esc(s.id)}">${esc(s.n)} (${s.dur} min)</option>`).join('')}</select></label>
+      <label class="f">Día<input name="fecha" type="date" required value="${ui.dia}"></label>
+      <label class="f">Hora<input name="hora" type="time" required step="300" value="${hDia.length ? hm(Math.round(hDia[0][0] * 60)).padStart(5, '0') : '09:00'}"></label>
+      <label class="f">Cliente<input name="cliente" required maxlength="80"></label>
+      <label class="f">Teléfono<input name="tel" type="tel" required minlength="6" maxlength="30"></label>
+      <label class="f">Nota<input name="nota" maxlength="300"></label></div>
+    <div class="row" style="gap:8px"><button class="btn" type="submit">Agendar</button><button class="btn ol" type="button" data-a="agform" data-v="">Cancelar</button></div></form>`;
+  const formBloq = `<form id="fbloqueo" class="card box" style="border-style:dashed"><h3 style="font-size:17px">Bloquear horario</h3><p class="note" style="margin:0">Los vecinos no van a poder pedir turno en ese horario. Dejá “desde” y “hasta” vacíos para bloquear el día entero.</p>
+    <div class="grid" style="gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <label class="f">Día<input name="fecha" type="date" required value="${ui.dia}"></label><label class="f">Desde<input name="desde" type="time" step="300"></label><label class="f">Hasta<input name="hasta" type="time" step="300"></label>
+      <label class="f">Motivo (opcional)<input name="motivo" maxlength="60" placeholder="Vacaciones, trámite…"></label></div>
+    <div class="row" style="gap:8px"><button class="btn" type="submit">Bloquear</button><button class="btn ol" type="button" data-a="agform" data-v="">Cancelar</button></div></form>`;
+  const durs = [...new Set([15, 20, 30, 40, 45, 50, 60, 75, 90, 120, 180, 240, ...sv.map(s => Number(s.dur))])].sort((a, b) => a - b);
+  const filaServ = (s, i) => `<div class="card" style="padding:12px;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));align-items:end;${s ? '' : 'border-style:dashed'}">
+      <input type="hidden" name="sid${i}" value="${s ? esc(s.id) : ''}">
+      <label class="f" style="grid-column:1/-1">${s ? 'Servicio' : 'Agregar un servicio'}<input name="sn${i}" value="${esc(s ? s.n : '')}" maxlength="60" ${s ? '' : 'placeholder="Ej.: Corte de pelo"'}></label>
+      <label class="f">Duración<select name="sd${i}">${durs.map(x => `<option value="${x}" ${(s ? Number(s.dur) : 30) === x ? 'selected' : ''}>${x} min</option>`).join('')}</select></label>
+      <label class="f">Precio ($)<input name="sp${i}" type="number" min="0" step="1" value="${s && s.precio != null ? esc(s.precio) : ''}" placeholder="A convenir"></label>
+      <label class="f">Dónde<select name="sm${i}">${Object.entries(MODS).map(([k2, v2]) => `<option value="${k2}" ${(s ? s.mod || 'local' : 'local') === k2 ? 'selected' : ''}>${v2}</option>`).join('')}</select></label>
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px;min-height:48px"><input type="checkbox" name="sx${i}" ${s && s.desde ? 'checked' : ''} style="width:22px;height:22px">Precio “desde”</label>
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px;min-height:48px"><input type="checkbox" name="sa${i}" ${!s || s.activo !== false ? 'checked' : ''} style="width:22px;height:22px">Se puede reservar</label></div>`;
+  const ordenDias = [1, 2, 3, 4, 5, 6, 0];
+  return `<div>${panelTop('Panel del servicio', selMes() + verComo)}
+  <div class="pw">
+    ${REAL ? '' : '<div class="demo">Demo: turnos de ejemplo. Los turnos que pidas desde este celular aparecen acá; todavía no se comparten entre dispositivos.</div>'}
+    ${m.faltaTurnos ? `<div class="demo">Para usar la agenda falta activar los turnos en la base de datos: corré <b>supabase/turnos.sql</b> en Supabase (SQL Editor). Detalle: ${esc(m.faltaTurnos)}</div>` : ''}
+    <div class="row sp" style="flex-wrap:wrap;gap:12px;align-items:flex-end"><div><h1 style="font-size:28px;font-weight:800">Hola, ${esc(c.nombre)}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">${esc(c.rubro)} · ${esc(PLATAFORMA.barrio)}</p></div>
+      <div class="card row" style="padding:10px 14px;gap:10px"><span class="sub">Tu plan</span><span class="tag ${on ? 'ok' : 'ad'}" style="font-size:14px">${on ? 'Completo' : 'Publicidad'}</span><b style="font-size:14px">${esc(modo(c).txt)} · ${money(modo(c).precio)}</b></div></div>
+    <div class="kpis">${k('Vistas de tu ficha', Number(m.stats.vistas || 0).toLocaleString('es-AR'), esc(nombreMes))}${k('Clics a WhatsApp', m.stats.wa || 0, esc(nombreMes))}${on ? k('Turnos esta semana', T.filter(t => activo(t) || t.estado === 'realizado').length, T.filter(t => t.estado === 'cancelado').length + ' cancelados') + k('Por confirmar', T.filter(t => t.estado === 'pendiente').length, 'esta semana') : k('Llamadas', m.stats.llamadas || 0)}</div>
+    ${on ? `<section class="card box"><div class="row sp" style="flex-wrap:wrap;gap:10px"><h2>Agenda</h2>
+        <div class="row" style="gap:6px"><button class="btn sm ol" data-a="agsem" data-v="-7" aria-label="Semana anterior">‹</button><button class="btn sm ol" data-a="agdia" data-v="${hoy}">Hoy</button><button class="btn sm ol" data-a="agsem" data-v="7" aria-label="Semana siguiente">›</button></div></div>
+      <div class="hs" style="margin:0;padding:0 0 2px">${dias.map(d => { const n = T.filter(t => t.fecha === d && activo(t)).length, bl = B.some(b => b.fecha === d && b.inicio === 0 && b.fin === 1440);
+        return `<button class="chip dia ${d === ui.dia ? 'on' : ''}" data-a="agdia" data-v="${d}" ${d === hoy ? 'aria-current="date"' : ''}>${d === hoy ? 'Hoy' : fechaCorta(d)}<small>${bl ? 'bloqueado' : n ? n + ' turno' + (n > 1 ? 's' : '') : (horasDia(c, d) || []).length ? 'libre' : 'no atendés'}</small></button>`; }).join('')}</div>
+      <div><h3 style="font-size:18px">${esc(cap(fechaLarga(ui.dia)))}</h3><span class="sub" style="font-size:14px">${hDia.length ? 'Atendés ' + horarioTxt(hDia) + ' · ' + nLibres + ' horario' + (nLibres === 1 ? '' : 's') + ' libre' + (nLibres === 1 ? '' : 's') + (ui.dia >= hoy ? '' : '') : 'Este día no atendés (lo cambiás abajo, en “Días y horarios”).'}</span></div>
+      ${bDia.map(bloqHtml).join('')}
+      ${delDia.map(turnoHtml).join('') || '<p class="note" style="margin:0">No hay turnos este día.</p>'}
+      ${ui.agForm === 'turno' ? (sv.length ? formTurno : '<p class="note">Primero cargá tus servicios.</p>') : ui.agForm === 'bloqueo' ? formBloq : `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="agform" data-v="turno">+ Turno a mano</button><button class="btn sm ol" data-a="agform" data-v="bloqueo">Bloquear horario</button></div>`}
+      <p class="note" style="margin:0">Los vecinos ven solo los horarios libres, nunca los datos de otros clientes. Un turno cancelado no se puede reactivar: cargá uno nuevo.</p></section>`
+    : `<section class="card box" style="background:#ECFDF5;border-color:#A7F3D0"><h2 style="color:#065F46">Recibí turnos online</h2><p style="margin:0;color:#065F46">${m.stats.wa || 0} vecinos te escribieron por WhatsApp este mes. Con el plan Completo pueden reservar turno solos y vos manejás la agenda desde acá.</p><a class="btn go" style="align-self:flex-start" href="#/comercios">Ver plan Completo</a></section>`}
+    <section class="card box"><h2>Mis servicios</h2><p class="note" style="margin:0">Es lo que ven los vecinos en tu ficha${on ? ' y al pedir turno' : ''}. La duración define cuánto lugar ocupa cada turno. Para borrar uno, dejá vacío el nombre.</p>
+      <form id="fservicios" style="display:flex;flex-direction:column;gap:10px">${[...sv, null].map(filaServ).join('')}<input type="hidden" name="n" value="${sv.length + 1}"><button class="btn" type="submit" style="align-self:flex-start">Guardar servicios</button></form></section>
+    ${on ? `<section class="card box"><h2>Días y horarios de turnos</h2><p class="note" style="margin:0">Escribí los rangos así: <b>9 a 13, 16 a 20</b>. Vacío = ese día no atendés.</p>
+      <form id="fagenda" style="display:flex;flex-direction:column;gap:12px"><div class="grid" style="gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${ordenDias.map(d => `<label class="f">${DIAS[d]}<input name="h${d}" value="${esc(formatHoras((c.agenda && c.agenda.horas && c.agenda.horas[d] != null) ? c.agenda.horas[d] : (d === 0 ? c.horas.dom : d === 6 ? c.horas.sab : c.horas.lv)))}" placeholder="No atiende"></label>`).join('')}</div>
+        <div class="grid" style="gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+          <label class="f">Un turno cada<select name="paso">${[10, 15, 20, 30, 45, 60, 90, 120].map(x => `<option value="${x}" ${Number(g.paso) === x ? 'selected' : ''}>${x} min</option>`).join('')}</select></label>
+          <label class="f">Reservar con al menos<select name="anticipacion">${[[0, 'Sin mínimo'], [1, '1 hora antes'], [2, '2 horas antes'], [3, '3 horas antes'], [6, '6 horas antes'], [12, '12 horas antes'], [24, '1 día antes'], [48, '2 días antes']].map(([x, l]) => `<option value="${x}" ${Number(g.anticipacion) === x ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          <label class="f">Mostrar turnos hasta<select name="dias">${[7, 14, 21, 30, 45, 60].map(x => `<option value="${x}" ${Number(g.dias) === x ? 'selected' : ''}>${x} días adelante</option>`).join('')}</select></label></div>
+        <label class="f" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" name="confirmar" ${g.confirmar ? 'checked' : ''} style="width:22px;height:22px">Confirmar los turnos automáticamente (si no, los confirmás vos uno por uno)</label>
+        <button class="btn" type="submit" style="align-self:flex-start">Guardar agenda</button></form></section>` : ''}
+    <div class="cols">
+      <section class="card box"><h2>Mis anuncios</h2>${m.anuncios.length ? `<div class="tw"><table class="t" style="min-width:460px"><thead><tr><th>Anuncio</th><th>Espacio</th><th class="r">Vistas</th><th class="r">Clics</th><th class="r">Costo</th></tr></thead><tbody>${m.anuncios.map(a => `<tr><th>${esc(a.titulo)}</th><td><span class="tag ad">${esp[a.espacio]}</span></td><td class="r">${Number(a.vistas).toLocaleString('es-AR')}</td><td class="r">${a.clics}</td><td class="r" style="font-weight:600">${money(costoAnuncio(a))}${a.espacio === 'promo' ? '' : '/mes'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="note" style="margin:0">No tenés anuncios este mes. Un destacado en tu rubro cuesta ' + money(PLATAFORMA.precios.destacado) + '/mes.</p>'}</section>
+      <section class="card box"><div class="row sp"><h2>Tu factura de ${esc(nombreMes)}</h2><span class="tag ${m.cobrado ? 'ok' : 'ad'}">${m.cobrado ? 'Pagada' : 'Pendiente'}</span></div><div class="tot" style="padding:0">${f.it.map(([l, x]) => `<div><span style="color:var(--mut)">${esc(l)}</span><span>${money(x)}</span></div>`).join('')}<div><span class="note">${esc(f.nota)}</span><span></span></div><div class="big"><span>Total</span><span>${money(f.total)}</span></div></div><span class="note">Vence el día 10 del mes siguiente · transferencia o Mercado Pago</span></section>
+    </div>
+  </div></div>`;
+}
+async function guardarAgenda(servicios, agenda) {
+  const c = panelC;
+  if (REAL) {
+    const { error } = await sb.rpc('guardar_agenda', { p_comercio:c.id, p_servicios:servicios, p_agenda:agenda });
+    if (error) { toast('No se pudo guardar: ' + error.message + (/function|schema cache/i.test(error.message) ? ' (falta correr turnos.sql en Supabase)' : '')); return false; }
+    recargar(); cargarCatalogo();
+  } else { const x = byId(c.id); x.servicios = servicios; x.agenda = agenda; saveDemo(); render(); }
+  return true;
+}
+async function guardarServicios(f) {
+  const fd = Object.fromEntries(new FormData(f)), n = Number(fd.n) || 0, out = [], usados = new Set();
+  for (let i = 0; i < n; i++) {
+    const nom = (fd['sn' + i] || '').trim(); if (!nom) continue;
+    let id = fd['sid' + i] || slug(nom); while (!fd['sid' + i] && usados.has(id)) id += 'x';
+    if (!fd['sid' + i] && (panelC.servicios || []).some(s => s.id === id)) id = id + Date.now().toString(36).slice(-3);
+    usados.add(id);
+    const p = fd['sp' + i];
+    out.push({ id, n:nom, dur:Number(fd['sd' + i]) || 30, precio: p === '' || p == null ? null : Math.max(0, Number(p) || 0), desde:!!fd['sx' + i], mod:fd['sm' + i] || 'local', activo:!!fd['sa' + i] });
+  }
+  if (await guardarAgenda(out, panelC.agenda || {})) toast('Servicios guardados');
+}
+async function guardarHorarios(f) {
+  const fd = Object.fromEntries(new FormData(f)), horas = {};
+  for (let d = 0; d < 7; d++) horas[d] = parseHoras(fd['h' + d]);
+  const agenda = { ...(panelC.agenda || {}), horas, paso:Number(fd.paso) || 30, anticipacion:Number(fd.anticipacion) || 0, dias:Number(fd.dias) || 30, confirmar:!!fd.confirmar };
+  if (await guardarAgenda(panelC.servicios || [], agenda)) toast('Agenda guardada');
+}
+async function guardarTurnoMan(f) {
+  const fd = Object.fromEntries(new FormData(f)), c = panelC, s = (c.servicios || []).find(x => x.id === fd.sid), ini = aMin(fd.hora);
+  if (!s) return toast('Elegí un servicio');
+  const t = { comercio_id:c.id, servicio_id:s.id, servicio:s.n, fecha:fd.fecha, inicio:ini, dur:Number(s.dur) || 30, precio:s.precio ?? null, cliente:fd.cliente.trim(), telefono:fd.tel.trim(),
+    nota:fd.nota || null, modalidad:s.mod || 'local', estado:'confirmado', origen:'manual' };
+  if (REAL) { const { error } = await sb.from('turnos').insert(t); if (error) return toast('No se pudo agendar: ' + error.message); }
+  else {
+    if (turnosDe(c.id).some(o => activo(o) && o.fecha === t.fecha && o.inicio < ini + t.dur && ini < o.inicio + o.dur)) return toast('Ese horario ya está ocupado');
+    const n = store.get('tseq', 100) + 1; store.set('tseq', n); store.set('turnos', [...store.get('turnos', []), { ...t, id:'T-' + n }]);
+  }
+  ui.agForm = null; ui.dia = t.fecha; toast('Turno agendado'); recargar();
+}
+async function guardarBloqueo(f) {
+  const fd = Object.fromEntries(new FormData(f)), c = panelC, ini = fd.desde ? aMin(fd.desde) : 0, fin = fd.hasta ? aMin(fd.hasta) : 1440;
+  if (ini >= fin) return toast('El “hasta” tiene que ser después del “desde”');
+  const b = { comercio_id:c.id, fecha:fd.fecha, inicio:ini, fin, motivo:(fd.motivo || '').trim() || null };
+  if (REAL) { const { error } = await sb.from('bloqueos').insert(b); if (error) return toast('No se pudo bloquear: ' + error.message); }
+  else store.set('bloqueos', [...store.get('bloqueos', []), { ...b, id:Date.now() }]);
+  ui.agForm = null; ui.dia = b.fecha; toast('Horario bloqueado'); recargar();
+}
+
 // ---------- Carrito y pedido ----------
 function waLink(num, text) { return (num ? `https://wa.me/${num}` : 'https://wa.me/') + '?text=' + encodeURIComponent(text); }
 let sheetShop = null;
-function closeSheet() { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; sheetShop = null; document.body.style.overflow = ''; }
-function openSheet(c) { sheetShop = c; ui.paso = 'carrito'; renderSheet(); $('#sheet').hidden = false; document.body.style.overflow = 'hidden'; }
+function closeSheet() { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; sheetShop = null; sheetTurno = null; document.body.style.overflow = ''; }
+function openSheet(c) { sheetTurno = null; sheetShop = c; ui.paso = 'carrito'; renderSheet(); $('#sheet').hidden = false; document.body.style.overflow = 'hidden'; }
 function renderSheet() {
   const c = sheetShop; if (!c) return;
   const cart = cartOf(c.id), t = calc(c, cart, ui.entrega), d = store.get('datos', {});
@@ -993,6 +1411,7 @@ function render(keepSheet) {
   if (r === 'c' && byId(id)) { html = viewShop(byId(id)); if (REAL && !vistoEnSesion[id]) { vistoEnSesion[id] = 1; contar(id, 'vistas'); } }
   else if (r === 'c' && cargando) html = `<div class="app">${topHeader(false)}<main><p class="note" style="text-align:center">Cargando…</p></main></div>`;
   else if (r === 'promos') html = viewPromos();
+  else if (r === 'servicios') html = viewServicios();
   else if (r === 'pedidos') html = viewPedidos();
   else if (r === 'comercios') html = viewComercios();
   else if (r === 'panel') html = viewPanel();
@@ -1005,6 +1424,7 @@ function render(keepSheet) {
   if (qFocus && $('#q')) { $('#q').focus(); $('#q').setSelectionRange(pos, pos); }
   const ib = $('#installBtn'); if (ib) ib.hidden = standalone;
   if (keepSheet !== true && sheetShop) renderSheet();
+  if (keepSheet !== true && sheetTurno) renderTurno();
 }
 const shopNow = () => { const m = location.hash.match(/^#\/c\/(\w+)/); return m && byId(m[1]); };
 const panelCid = () => REAL && perfil && perfil.rol !== 'admin' ? perfil.comercio_id : ui.verComo;
@@ -1013,6 +1433,7 @@ document.addEventListener('change', async e => {
   const a = e.target.dataset.a, v = e.target.dataset.v;
   if (a === 'vercomo') { ui.verComo = e.target.value; render(); }
   if (a === 'mes') { ui.mes = e.target.value; render(); }
+  if (a === 'tserv' && sheetTurno) { Object.assign(sheetTurno, { sid: e.target.value, inicio:null }); renderTurno(); }
   if (e.target.name === 'pago') ui.pago = e.target.value;
   if (!REAL) return;
   if (a === 'precio' || a === 'activo') {
@@ -1029,6 +1450,12 @@ document.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, fd = Object.fromEntries(new FormData(f)), btn = f.querySelector('[type=submit]');
   if (f.id === 'fpedido') return enviarPedido(f);
+  if (f.id === 'fturno') return reservarTurno(f);
+  if (['fturnoman', 'fbloqueo', 'fservicios', 'fagenda'].includes(f.id)) {
+    btn.disabled = true;
+    await ({ fturnoman: guardarTurnoMan, fbloqueo: guardarBloqueo, fservicios: guardarServicios, fagenda: guardarHorarios })[f.id](f);
+    if (btn.isConnected) btn.disabled = false; return;
+  }
   if (f.id === 'fcomercio') { btn.disabled = true; await guardarComercio(f); btn.disabled = false; return; }
   if (f.classList.contains('fprod')) { btn.disabled = true; await guardarProducto(f); btn.disabled = false; return; }
   if (f.id === 'fanuncio') { btn.disabled = true; await guardarAnuncio(f); btn.disabled = false; return; }
@@ -1059,6 +1486,26 @@ document.addEventListener('click', async e => {
   const c = sheetShop || shopNow();
   switch (a) {
     case 'rubro': ui.rubro = v; render(); break;
+    case 'rubroS': ui.rubroS = v; render(); break;
+    case 'tpedir': if (c) openTurno(c, v); break;
+    case 'tdia': Object.assign(sheetTurno, { fecha:v, inicio:null }); renderTurno(); break;
+    case 'thora': sheetTurno.inicio = Number(v); renderTurno(); break;
+    case 'tpaso': sheetTurno.paso = v; renderTurno(); $('#sheet>div').scrollTop = 0; break;
+    case 'treload': sheetTurno.ocup = null; renderTurno(); cargarOcupados(); break;
+    case 'tcancel': await cancelarMiTurno(v); break;
+    case 'agdia': ui.dia = v; ui.agForm = null; render(); break;
+    case 'agsem': ui.dia = dRel(ui.dia, Number(v)); ui.agForm = null; render(); break;
+    case 'agform': ui.agForm = v || null; render(); break;
+    case 'testado': {
+      const e2 = el.dataset.e;
+      if (e2 === 'cancelado' && !confirm('¿Cancelar este turno? Avisale al cliente por WhatsApp.')) break;
+      if (REAL) { el.disabled = true; const { error } = await sb.from('turnos').update({ estado:e2 }).eq('id', v); if (error) { toast('No se pudo cambiar: ' + error.message); el.disabled = false; break; } recargar(); }
+      else { const st = tEstados(); st[v] = e2; store.set('turno-estados', st); render(); }
+      toast('Turno #' + v + ': ' + ESTADOS_T[e2][0].toLowerCase()); break; }
+    case 'delbloq':
+      if (REAL) { const { error } = await sb.from('bloqueos').delete().eq('id', v); if (error) { toast('No se pudo quitar: ' + error.message); break; } recargar(); }
+      else { store.set('bloqueos', store.get('bloqueos', []).filter(b => String(b.id) !== v)); render(); }
+      toast('Bloqueo quitado'); break;
     case 'cat': ui.cat[c.id] = v; render(); break;
     case 'add': { const cart = cartOf(c.id); cart[v] = (cart[v] || 0) + 1; saveCarts(); render(); break; }
     case 'sub': { const cart = cartOf(c.id); cart[v] = Math.max(0, (cart[v] || 0) - 1); if (!cart[v]) delete cart[v]; saveCarts(); render(); break; }
@@ -1147,7 +1594,7 @@ async function install() {
   deferred.prompt(); await deferred.userChoice; deferred = null;
 }
 $('#helpX').onclick = () => { $('#help').hidden = true; };
-addEventListener('keydown', e => { if (e.key === 'Escape' && sheetShop) { closeSheet(); render(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && (sheetShop || sheetTurno)) { closeSheet(); render(); } });
 
 // ---------- Arranque ----------
 async function iniciar() {

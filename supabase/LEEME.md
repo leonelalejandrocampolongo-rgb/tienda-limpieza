@@ -23,3 +23,14 @@ Entrá a la app en **Comercios → Ingresar a mi panel** con tu usuario de admin
 Para dar de baja un comercio, tocá **Pausar**: deja de verse, pero sus datos quedan.
 
 Cada comercio ve solo sus pedidos, sus anuncios y su factura, y puede cambiar sus precios y pausar productos. Solo el administrador ve el panel de la plataforma y marca los cobros.
+
+## Servicios y turnos
+
+Si tu base de datos ya estaba creada antes de esta función, activala una sola vez:
+
+1. **SQL Editor → New query**, pegá todo `turnos.sql` y tocá **Run**. (Las instalaciones nuevas ya lo traen dentro de `schema.sql`.)
+2. **Servicios de ejemplo (opcional):** otra query con `servicios-ejemplo.sql` → **Run**. Pasa la Peluquería Estilo a servicio con turnos y suma un electricista, una psicóloga y un estudio contable.
+
+Para dar de alta un profesional: **Comercios → + Nuevo comercio**, en **Tipo** elegí **Servicio / profesional** y un rubro de la lista "Servicios". Con plan **Completo** los vecinos reservan turno online; con plan **Publicidad** solo ven la lista de servicios y le escriben por WhatsApp.
+
+El profesional maneja todo desde su panel: confirma, cancela y marca "vino / no vino", carga turnos que le piden por teléfono, bloquea días u horarios, y edita sus servicios (duración, precio, dónde atiende) y sus días y horarios de turnos.

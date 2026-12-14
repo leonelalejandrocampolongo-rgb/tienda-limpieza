@@ -31,3 +31,5 @@ from (values
 ) as v(cid, titulo, espacio, hasta, dias, vistas, clics)
 where exists (select 1 from public.comercios c where c.id = v.cid)
   and not exists (select 1 from public.anuncios a where a.comercio_id = v.cid and a.titulo = v.titulo and a.mes = to_char(now(), 'YYYY-MM'));
+
+-- Fin del archivo. Si copiaste hasta acá, está completo.

@@ -197,3 +197,5 @@ revoke all on function public.cancelar_turno(text,text) from public;
 grant execute on function public.cancelar_turno(text,text) to anon, authenticated;
 revoke all on function public.guardar_agenda(text,jsonb,jsonb) from public;
 grant execute on function public.guardar_agenda(text,jsonb,jsonb) to authenticated;
+
+-- Fin del archivo. Si copiaste hasta acá, está completo.

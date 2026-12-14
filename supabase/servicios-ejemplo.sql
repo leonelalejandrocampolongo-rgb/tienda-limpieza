@@ -24,3 +24,5 @@ insert into public.comercios (id,tipo,nombre,rubro,plan,pago,pago_desde,color,di
  '[{"id":"mono","n":"Alta o recategorización de monotributo","dur":30,"precio":15000,"mod":"local"},{"id":"gan","n":"Declaración de ganancias","dur":60,"precio":null,"mod":"local"},{"id":"sueldos","n":"Liquidación de sueldos (por mes)","dur":30,"precio":25000,"desde":true,"mod":"online"}]'::jsonb,
  '{}'::jsonb, 22)
 on conflict (id) do nothing;
+
+-- Fin del archivo. Si copiaste hasta acá, está completo.

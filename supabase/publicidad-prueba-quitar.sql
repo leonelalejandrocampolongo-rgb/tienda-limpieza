@@ -10,3 +10,5 @@ delete from public.anuncios where (comercio_id, titulo) in (
   ('tornillo','Destacado en Ferretería'), ('tito','Destacado en Verdulería'),
   ('patitas','Destacado en Mascotas'), ('estilo','Destacado en Belleza'),
   ('tornillo','Pinturas látex 4 L −15 %'), ('patitas','Alimento balanceado 15 kg −20 %'));
+
+-- Fin del archivo. Si copiaste hasta acá, está completo.

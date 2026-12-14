@@ -5,6 +5,12 @@
 -- (Ya está incluido al final de schema.sql para instalaciones nuevas.)
 -- =====================================================================
 
+-- Pendientes de versiones anteriores (no pasa nada si ya estaban)
+alter table public.comercios add column if not exists pago text;
+alter table public.comercios add column if not exists pago_desde text;
+alter table public.pedidos alter column id set default ('AN-' || nextval('public.pedido_seq'));
+update public.comercios set nombre = 'DistRe' where id = 'limpito' and nombre = 'Limpito';
+
 -- Tipo de ficha: 'comercio' (vende productos) o 'servicio' (toma turnos).
 alter table public.comercios add column if not exists tipo text not null default 'comercio';
 alter table public.comercios drop constraint if exists comercios_tipo_check;

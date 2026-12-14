@@ -33,4 +33,6 @@ Si tu base de datos ya estaba creada antes de esta función, activala una sola v
 
 Para dar de alta un profesional: **Comercios → + Nuevo comercio**, en **Tipo** elegí **Servicio / profesional** y un rubro de la lista "Servicios". Con plan **Completo** los vecinos reservan turno online; con plan **Publicidad** solo ven la lista de servicios y le escriben por WhatsApp.
 
+Cada turno pedido por la app paga el 6 % del precio del servicio (aunque después se cancele). Los que el profesional carga a mano y los servicios "a convenir" no pagan. Se suma a su factura del mes.
+
 El profesional maneja todo desde su panel: confirma, cancela y marca "vino / no vino", carga turnos que le piden por teléfono, bloquea días u horarios, y edita sus servicios (duración, precio, dónde atiende) y sus días y horarios de turnos.

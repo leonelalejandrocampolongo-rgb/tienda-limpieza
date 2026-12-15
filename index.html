@@ -1786,6 +1786,8 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && (sheetShop || sheet
 
 // ---------- Arranque ----------
 async function iniciar() {
+  // Al abrir la app se muestra primero la Guía del barrio (una vez por apertura).
+  try { if (!location.hash.replace(/^#\/?/, '') && !sessionStorage.getItem('guia')) { sessionStorage.setItem('guia', '1'); history.replaceState(null, '', '#/guia'); } } catch (e) {}
   if (!REAL) { const d = store.get('demo-db', null); if (Array.isArray(d) && d.length) COMERCIOS = d.map(c => { const o = DEMO_INICIAL.find(x => x.id === c.id); return c.pago ? c : { ...c, pago: o ? o.pago : pagoDefault(c.plan), pagoDesde: o ? o.pagoDesde : mesKey(new Date()) }; }); cargando = false; render(); return; }
   const cache = store.get('catalogo', null); COMERCIOS = Array.isArray(cache) ? cache : [];
   render();

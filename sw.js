@@ -1,6 +1,6 @@
 // Service worker de AcáNomás: la app abre aunque no haya internet.
 // Cambiá VERSION cada vez que publiques cambios para que los clientes reciban la versión nueva.
-const VERSION = 'acanomas-v13';
+const VERSION = 'acanomas-v14';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -28,7 +28,7 @@ self.addEventListener('fetch', e => {
   }
 
   // Archivos propios y tipografías: la copia guardada y se actualiza por detrás.
-  if (url.origin === location.origin || url.host.endsWith('fonts.googleapis.com') || url.host.endsWith('fonts.gstatic.com')) {
+  if (url.origin === location.origin || url.pathname.includes('/storage/v1/object/public/guia/') || url.host.endsWith('fonts.googleapis.com') || url.host.endsWith('fonts.gstatic.com')) {
     e.respondWith(caches.open(VERSION).then(async c => {
       const hit = await c.match(req);
       const net = fetch(req).then(res => { if (res.ok || res.type === 'opaque') c.put(req, res.clone()); return res; }).catch(() => hit);

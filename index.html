@@ -118,64 +118,38 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .t thead th{font-size:12px;color:var(--mut);font-weight:600;background:#FAFAF9;white-space:nowrap}
 .t tfoot td,.t tfoot th{background:#FAFAF9;font-weight:800;border-bottom:0}
 .t .r{text-align:right}
-.mag{position:fixed;inset:0;z-index:40;background:#D9D2C3;display:flex;flex-direction:column}
+.mag{max-width:520px;margin:0 auto;height:100vh;height:100dvh;background:#D9D2C3;display:flex;flex-direction:column}
 .mbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:#1C1917;color:#FBF7EE}
 .mclose{border:0;border-radius:999px;height:38px;padding:0 14px;font-weight:700;font-size:14px;background:#FDE68A;color:#1C1917;flex:none}
 .pages{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .pages::-webkit-scrollbar{display:none}
-.pg{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:14px 14px 18px;display:flex;justify-content:center}
-.paper{width:100%;max-width:470px;align-self:flex-start;min-height:100%;background:#FBF7EE;color:#1C1917;border-radius:4px 10px 10px 4px;box-shadow:inset 10px 0 14px -12px rgba(0,0,0,.35),3px 5px 16px rgba(0,0,0,.2);padding:20px 18px 14px;font-family:Georgia,'Times New Roman',serif;display:flex;flex-direction:column}
-.paper a{color:inherit}
-.folio{margin-top:auto;padding-top:16px;text-align:center;font-size:12px;letter-spacing:.12em;color:#78716C}
+.pg{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:12px 12px 14px;display:flex;flex-direction:column;align-items:center}
+.hoja{width:100%;max-width:470px;flex:none;aspect-ratio:1/1.414;background:#FFFEF8;border-radius:2px;box-shadow:inset 10px 0 14px -12px rgba(0,0,0,.35),3px 5px 16px rgba(0,0,0,.22);padding:8px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,minmax(0,1fr));gap:6px}
+.folio{padding-top:10px;text-align:center;font-size:12px;letter-spacing:.08em;color:#44403C;font-weight:600}
 .mbot{display:flex;align-items:center;justify-content:center;gap:16px;padding:8px 14px calc(10px + env(safe-area-inset-bottom,0px));background:#1C1917;color:#FBF7EE;font-size:14px;font-weight:600}
 .mnav{width:44px;height:40px;border-radius:12px;border:1px solid #57534E;background:transparent;color:#FBF7EE;font-size:24px;line-height:1}
-.gcov{display:flex;flex-direction:column;gap:14px}
-.gmast{font-size:64px;line-height:.9;font-weight:900;letter-spacing:-.02em;text-transform:uppercase;text-align:center}
-.gmast small{display:block;font-size:22px;font-weight:400;font-style:italic;text-transform:none;letter-spacing:0;margin-top:6px}
-.grule{border-top:3px solid #1C1917;border-bottom:1px solid #1C1917;height:4px}
-.ged{display:flex;justify-content:space-between;gap:8px;text-align:center;font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-family:Inter,system-ui,sans-serif;font-weight:700}
-.ghead{font-size:25px;line-height:1.15;font-weight:700;text-align:center;margin:4px 0}
-.gtapa{display:flex;flex-direction:column;gap:4px;border:3px solid;padding:14px;position:relative;background:#fff}
-.gtapa b{font-size:22px;line-height:1.15}.gtapa span{font-size:14px;color:#57534E}
-.gk2{align-self:flex-start;color:#fff!important;font:700 11px Inter,system-ui,sans-serif!important;text-transform:uppercase;letter-spacing:.08em;padding:3px 8px}
-.gsum{display:flex;flex-direction:column;gap:6px;border-top:1px solid #1C1917;padding-top:10px;font-size:15px}
-.gsum>b{font-family:Inter,system-ui,sans-serif;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
-.gsl,.gl{display:flex;align-items:baseline;gap:6px}.gsl i,.gl i{flex:1;border-bottom:2px dotted #A8A29E;transform:translateY(-4px)}
-.gswipe{text-align:center;font-weight:700;margin:4px 0 0;animation:gsw 1.6s ease-in-out infinite}
-@keyframes gsw{50%{transform:translateX(8px)}}
-@media (prefers-reduced-motion:reduce){.gswipe{animation:none}}
-.gby{text-align:center;font-size:12px;color:#78716C;margin:0;font-style:italic}
-.gh{font-size:24px;line-height:1.15;font-weight:800;border-bottom:3px double #1C1917;padding-bottom:6px;margin:0 0 10px}
-.gh small{font-size:14px;font-weight:400}
-.gnote{font-size:14px;color:#57534E;margin:0 0 12px;font-style:italic}
-.gad{flex:1;display:flex;flex-direction:column;gap:10px;color:#fff;padding:24px 20px;border-radius:4px;min-height:420px;position:relative;box-shadow:inset 0 0 0 6px rgba(255,255,255,.25)}
-.gk{position:absolute;top:12px;right:12px;font:700 11px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.1em;background:rgba(0,0,0,.25);padding:3px 8px;border-radius:999px}
-.gnm{font:800 14px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;opacity:.9}
-.gtit{font-size:38px;line-height:1.05;font-weight:900}
-.gsub{font-size:18px;line-height:1.3}
-.gdat{margin-top:auto;font:14px/1.5 Inter,system-ui,sans-serif;opacity:.95}
-.gacts{display:flex;gap:8px;flex-wrap:wrap}
-.gbtn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:999px;background:#1C1917;color:#FBF7EE!important;font:700 14px Inter,system-ui,sans-serif}
-.gad .gbtn{background:#fff;color:#1C1917!important}
-.gbtn.wa{background:#16A34A;color:#fff!important}
-.gcup{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.cup{position:relative;display:flex;flex-direction:column;gap:4px;border:2px dashed #78716C;padding:14px 10px 10px;background:#fff}
-.cup .sc{position:absolute;top:-12px;left:8px;background:#FBF7EE;padding:0 4px;font-size:16px}
-.cb{font:900 26px Inter,system-ui,sans-serif;color:#9A3412}.ct{font-size:15px;line-height:1.2;font-weight:700}
-.cc{font:700 12px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em}.cw{font-size:12px;color:#57534E;font-style:italic}
-.ghalf{border:2px solid #1C1917;margin-bottom:14px;background:#fff}
-.gband{display:flex;justify-content:space-between;color:#fff;padding:6px 12px;font:700 12px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em}
-.gin{padding:12px;display:flex;flex-direction:column;gap:6px}.gin p{margin:0;font-size:15px}
-.gnm2{font-size:26px;line-height:1.1}
-.gpr{background:#FFEDD5;padding:6px 8px}.gpr b{color:#9A3412}
-.gdat2{display:flex;align-items:center;gap:4px;font:13px Inter,system-ui,sans-serif;color:#57534E}
-.grub{font:800 13px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.1em;background:#1C1917;color:#FBF7EE;padding:4px 8px;margin:10px 0 4px}
-.gent{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-bottom:1px solid #D6D3D1}
-.gent.dst{border:2px solid #1C1917;padding:8px;background:#fff;margin:4px 0}
-.gl b{font-size:17px;text-transform:uppercase}.gl span{font:600 13px Inter,system-ui,sans-serif;white-space:nowrap}
-.gd{font-size:14px;line-height:1.35}.gd2{font:13px Inter,system-ui,sans-serif;color:#57534E}
-.gback{display:flex;flex-direction:column;gap:12px}
-.gplan{display:flex;flex-direction:column;border:2px solid #1C1917;padding:10px 12px;background:#fff}.gplan span{font:14px Inter,system-ui,sans-serif;color:#57534E}
+.mast{display:flex;gap:6px;border:2px solid #3F2F8C;color:#3F2F8C;padding:6px;min-height:0;overflow:hidden}
+.mvert{writing-mode:vertical-rl;transform:rotate(180deg);font:800 10px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em;text-align:center}
+.mbody{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;min-width:0}
+.mnm{font:900 34px/1 'Arial Black',Inter,system-ui,sans-serif;letter-spacing:-.02em}
+.mlema{font:italic 700 16px Georgia,serif}
+.mdist{font:600 11px/1.3 Inter,system-ui,sans-serif;color:#1C1917}
+.mcta{display:inline-block;margin-top:3px;background:#3F2F8C;color:#fff!important;font:800 12px Inter,system-ui,sans-serif;padding:5px 10px;border-radius:999px}
+.aviso{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;border:2px solid var(--ink,#3F2F8C);color:var(--ink,#3F2F8C);background:#fff;padding:6px;overflow:hidden;min-height:0;container-type:size;font-family:'Arial Narrow','Roboto Condensed','Helvetica Neue',Inter,system-ui,sans-serif}
+.aviso.img{padding:0;border:1px solid #D6D3D1}
+.aviso.img img{width:100%;height:100%;object-fit:contain;display:block}
+.an-rub{font:800 clamp(8px,5.5cqw,12px) Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;opacity:.8}
+.an-nm{font:900 clamp(13px,10cqw,34px)/1.02 'Arial Black',Impact,Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.t-octavo .an-nm{font-size:clamp(12px,9cqw,20px)}
+.an-pr{background:var(--ink,#3F2F8C);color:#fff;font-weight:800;font-size:clamp(10px,6cqw,18px);line-height:1.15;padding:2px 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.an-desc{color:#1C1917;font-size:clamp(10px,4.2cqw,15px);line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.an-li{color:#1C1917;font-weight:700;font-size:clamp(9px,5cqw,15px);line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.an-band{border-top:1.5px solid;border-bottom:1.5px solid;align-self:stretch;font:800 clamp(9px,5cqw,13px) Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:1px 0}
+.an-tel{display:inline-flex;align-items:center;gap:3px;font:900 clamp(11px,8cqw,26px)/1.1 'Arial Black',Impact,Inter,system-ui,sans-serif;color:#8C2B2B}
+.an-dir{font:700 clamp(9px,5cqw,14px) Inter,system-ui,sans-serif;text-transform:uppercase;color:#1C1917}
+.aviso.libre{border:2px dashed #A8A29E;color:#57534E;background:#FAFAF9;font-family:Inter,system-ui,sans-serif;font-size:11px;padding:8px}
+.aviso.libre b{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#3F2F8C}
+.hoja.contra .aviso.libre{font-size:15px;line-height:1.4;padding:20px}
 .cols{display:flex;flex-wrap:wrap;gap:16px}.cols>*{flex:1 1 340px}
 .bar2{height:10px;border-radius:5px;background:#F5F5F4;overflow:hidden}.bar2 i{display:block;height:10px;border-radius:5px;background:#C2410C}
 .stack{display:flex;height:14px;border-radius:7px;overflow:hidden}
@@ -206,6 +180,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 const PLATAFORMA = {
   nombre: 'AcáNomás',
   barrio: 'Villa Madero',
+  guiaDesde: '2026-12',   // mes de la primera edición de la guía (para el N°)
   proximamente: ['San Justo', 'Ramos Mejía'],
   comision: 0.06,   // comisión sobre ventas del plan Completo (0.06 = 6 %)
   precios: { banner: 40000, destacado: 15000, promoDia: 3000 },
@@ -540,7 +515,7 @@ function fromDb(c, ps) {
   return { id:c.id, nombre:c.nombre, rubro:c.rubro, plan:c.plan, color:c.color, dist:c.dist, destacado:c.destacado, desc:c.descripcion,
     whatsapp:c.whatsapp, direccion:c.direccion, horas:c.horas || { lv:[], sab:[], dom:[] }, envio:c.envio, promos:c.promos || [], banner:c.banner,
     stats:c.stats || {}, activo:c.activo, anuncios:[], pago:c.pago || pagoDefault(c.plan), pagoDesde:c.pago_desde || null,
-    tipo:c.tipo || 'comercio', servicios:Array.isArray(c.servicios) ? c.servicios : [], agenda:c.agenda || {},
+    guia:c.guia || null, tipo:c.tipo || 'comercio', servicios:Array.isArray(c.servicios) ? c.servicios : [], agenda:c.agenda || {},
     productos:(ps || []).map(p => ({ id:p.id, n:p.n, s:p.s, c:p.c, p:Number(p.p), f:p.f, col:p.col, min:p.min, off:p.off == null ? null : Number(p.off) })) };
 }
 async function cargarCatalogo() {
@@ -629,7 +604,7 @@ addEventListener('hashchange', () => { closeSheet(); render(); scrollTo(0, 0); }
 function bottomNav(on) {
   const hoy = hoyISO(), pend = store.get('pedidos', []).length + store.get('mis-turnos', []).filter(t => t.fecha >= hoy && activo({ estado: estadoMio(t) })).length;
   const a = (h, k, ico, txt) => `<a href="${h}" class="${on === k ? 'on' : ''}" ${on === k ? 'aria-current="page"' : ''}>${ic(ico)}${txt}</a>`;
-  return `<nav class="bot">${a('#/', 'home', 'home', 'Inicio')}${a('#/servicios', 'serv', 'cal', 'Servicios')}${a('#/promos', 'promos', 'gift', 'Promos')}${a('#/pedidos', 'pedidos', 'bag', 'Mis pedidos' + (pend ? ` (${pend})` : ''))}${a('#/comercios', 'mas', 'store', 'Comercios')}</nav>`;
+  return `<nav class="bot">${a('#/', 'home', 'home', 'Inicio')}${a('#/servicios', 'serv', 'cal', 'Servicios')}${a('#/promos', 'promos', 'gift', 'Promos')}${a('#/guia', 'guia', 'book', 'Guía')}${a('#/pedidos', 'pedidos', 'bag', 'Mis pedidos' + (pend ? ` (${pend})` : ''))}${a('#/comercios', 'mas', 'store', 'Comercios')}</nav>`;
 }
 function topHeader(withSearch = true) {
   return `<header class="top">
@@ -667,7 +642,6 @@ function viewHome() {
   <main>
     ${bans.length ? `<div class="hs" style="scroll-snap-type:x mandatory">${bans.map((ban, i) => `<a href="#/c/${ban.id}" class="banner" style="flex:none;width:${bans.length > 1 ? '88%' : '100%'};scroll-snap-align:center"><span class="k">Publicidad</span><span style="font-size:13px;font-weight:600;color:#FED7AA">${esc(ban.nombre)}${ban.dist ? ' · a ' + esc(ban.dist) : ''}</span><b>${esc(ban.banner.titulo)}</b><span style="font-size:14px;color:#FFEDD5">${esc(ban.banner.sub || '')}</span>${bans.length > 1 ? `<span class="dots">${bans.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span>` : ''}</a>`).join('')}</div>` : ''}
     ${last && byId(last.comercio) ? `<button class="card row" data-a="repeat" style="padding:14px;text-align:left;border-color:#A7F3D0;background:#ECFDF5">${ic('repeat', 22, 'style="color:#047857;flex:none"')}<span style="flex:1"><b style="display:block">Repetir último pedido</b><span class="sub">${esc(byId(last.comercio).nombre)} · ${money(last.total)}</span></span>${ic('chev', 20)}</button>` : ''}
-    ${!q ? `<a href="#/guia" class="card row" style="padding:14px;gap:12px;border-color:#D6D3D1;background:#FBF7EE">${ic('book', 26, 'style="flex:none"')}<span style="flex:1"><b style="display:block;font-family:Georgia,serif;font-size:17px">Guía del barrio</b><span class="sub">Edición ${esc(new Date().toLocaleDateString('es-AR', { month:'long' }))} · todos los avisos y promos</span></span>${ic('chev', 20)}</a>` : ''}
     ${servs.length && !q ? `<a href="#/servicios" class="card row svc" style="border-color:#99F6E4;background:#F0FDFA">${ic('cal', 26, 'style="color:var(--brand);flex:none"')}<span style="flex:1"><b style="display:block">Servicios y turnos online</b><span class="sub">${esc([...new Set(servs.map(c => c.rubro))].slice(0, 3).join(', '))}${servs.length > 3 ? ' y más' : ''} · ${servs.length} en el barrio</span></span>${ic('chev', 20)}</a>` : ''}
     <section class="sec"><h2>Rubros</h2><div class="hs">${['Todos', ...RUBROS].map(r => `<button class="chip ${ui.rubro === r ? 'on' : ''}" data-a="rubro" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div></section>
     ${!q && ui.rubro === 'Todos' ? `<section class="sec"><div class="row sp"><h2>Promos del barrio</h2><a href="#/promos" class="sub" style="font-weight:600;color:var(--brand)">Ver todas</a></div><div class="hs">${allPromos().slice(0, 6).map(promoCard).join('')}</div></section>` : ''}
@@ -954,7 +928,7 @@ function viewAdminComercio(id) {
   let c, productos;
   if (nuevo) { c = { id:'', tipo:'comercio', servicios:[], agenda:{}, nombre:'', rubro:RUBROS[0], plan:'publicidad', color:'#0F766E', dist:'', destacado:false, desc:'', whatsapp:'', direccion:'', horas:{ lv:[[9,19]], sab:[[9,13]], dom:[] }, envio:null, promos:[], banner:null, activo:true }; productos = []; }
   else if (REAL) { const d = obtener('com:' + id, () => cargarComercio(id)); if (!d.v) return estadoCarga('Administración', d); c = d.v.c; productos = d.v.productos; }
-  else { c = byId(id); if (!c) return panelMsg('Administración', 'No existe ese comercio.', '<a class="btn" href="#/admin/comercios">Volver</a>'); productos = c.productos.map(p => ({ ...p, activo: p.activo !== false })); }
+  else { c = byId(id); if (!c) return panelMsg('Administración', 'No existe ese comercio.', '<a class="btn" href="#/admin/comercios">Volver</a>'); productos = (c.productos || []).map(p => ({ ...p, activo: p.activo !== false })); }
   const e = c.envio || { costo:1500, gratisDesde:30000, demora:'en el día' };
   const inp = (n, l, v, extra = '') => `<label class="f">${l}<input name="${n}" value="${esc(v ?? '')}" ${extra}></label>`;
   const promos = [...(c.promos || []), { badge:'', titulo:'', cuando:'' }];
@@ -985,6 +959,7 @@ function viewAdminComercio(id) {
       <input type="hidden" name="npromos" value="${promos.length}">
       <button class="btn" type="submit">${nuevo ? 'Crear comercio' : 'Guardar cambios'}</button>
     </form>
+    ${!nuevo ? guiaAdminHtml(c) : ''}
     ${!nuevo && esServ(c) ? `<section class="card box"><h2>Servicios y turnos</h2><p class="note" style="margin:0">${(c.servicios || []).length} servicio${(c.servicios || []).length === 1 ? '' : 's'} cargado${(c.servicios || []).length === 1 ? '' : 's'}. Los servicios, precios, horarios y la agenda los maneja el profesional desde su panel.</p><button class="btn sm ol" style="align-self:flex-start" data-a="verpanel" data-v="${esc(c.id)}">Ver su panel y su agenda</button></section>`
     : !nuevo && c.plan === 'completo' ? `<section class="card box"><h2>Productos</h2><p class="note" style="margin:0">El comercio también puede cambiar precios y pausar productos desde su panel.</p>
       ${[...productos, null].map(p => prodForm(c.id, p)).join('')}</section>` : (!nuevo ? '<p class="note">Para cargar productos, pasá el comercio al plan Completo y guardá.</p>' : '')}
@@ -1123,91 +1098,127 @@ async function quitarAnuncio(id, cid, esp) {
   toast('Anuncio quitado');
 }
 
-// ---------- Guía del barrio: revista con todas las publicidades ----------
-function guiaWa(c, txt) { return c.whatsapp ? `<a class="gbtn wa" href="${waLink(c.whatsapp, `Hola ${c.nombre}! Te vi en la Guía de ${PLATAFORMA.nombre}.`)}" target="_blank" rel="noopener" data-stat="wa" data-cid="${c.id}">${ic('wa', 18)}${txt || 'WhatsApp'}</a>` : ''; }
-function guiaVer(c) { return `<a class="gbtn" href="#/c/${c.id}">${esServ(c) && c.plan === 'completo' ? 'Pedir turno' : c.plan === 'completo' ? 'Comprar' : 'Ver ficha'} ›</a>`; }
+// ---------- Guía del barrio: revista con los avisos de cada comercio ----------
+// Tamaños de aviso en una hoja de 2 columnas x 4 filas.
+const GUIA_TAM = {
+  completa:{ txt:'Página completa', w:2, h:4, px:'1000 × 1400' },
+  media:   { txt:'Media página',    w:2, h:2, px:'1000 × 700' },
+  cuarto:  { txt:'Cuarto de página', w:1, h:2, px:'500 × 700' },
+  octavo:  { txt:'Recuadro chico',   w:1, h:1, px:'500 × 350' },
+};
+const TINTAS = ['#3F2F8C', '#8C2B2B', '#1E3A6E', '#5B2A86', '#7A3B12'];
+const guiaTam = c => (c.guia && GUIA_TAM[c.guia.tam]) ? c.guia.tam : c.banner && c.banner.titulo ? 'media' : c.destacado ? 'cuarto' : 'octavo';
+const guiaNumero = () => { const [y, m] = (PLATAFORMA.guiaDesde || mesKey(new Date())).split('-').map(Number), d = new Date(); return Math.max(1, (d.getFullYear() - y) * 12 + d.getMonth() + 2 - m); };
+function telFmt(w) { let t = String(w || '').replace(/\D/g, '').replace(/^549?/, ''); return t.length === 10 && t.startsWith('11') ? `11 ${t.slice(2, 6)}-${t.slice(6)}` : t; }
+function avisoArmado(c, tam, k) {
+  const grande = tam === 'completa' || tam === 'media', chico = tam === 'octavo';
+  const items = esServ(c) ? (c.servicios || []).filter(x => x.activo !== false).map(x => x.n) : (c.productos || []).map(p => p.n);
+  const promo = (c.banner && c.banner.titulo) ? c.banner.titulo : (c.promos || [])[0] ? c.promos[0].badge + ' ' + c.promos[0].titulo : '';
+  const lista = items.slice(0, tam === 'completa' ? 8 : grande ? 4 : 3);
+  return `<span class="an-rub">${esc(c.rubro)}</span>
+    <b class="an-nm">${esc(c.nombre)}</b>
+    ${!chico && promo ? `<span class="an-pr">${esc(promo)}</span>` : ''}
+    ${grande && c.desc ? `<span class="an-desc">${esc(c.desc)}</span>` : ''}
+    ${!chico && lista.length ? `<span class="an-li">${lista.map(esc).join(' - ')}</span>` : ''}
+    ${esServ(c) && c.plan === 'completo' && !chico ? '<span class="an-band">Turnos online</span>' : c.plan === 'completo' && !chico ? '<span class="an-band">Pedidos online</span>' : ''}
+    <span class="an-tel">${c.whatsapp ? `${ic('wa', 14)} ${esc(telFmt(c.whatsapp))}` : esc(c.dist ? 'a ' + c.dist : '')}</span>
+    <span class="an-dir">${esc(guiaDonde(c))}</span>`;
+}
 function guiaDonde(c) {
   const dom = esServ(c) && (c.servicios || []).length && c.servicios.every(x => x.mod === 'domicilio');
-  return dom ? 'A domicilio en ' + esc(PLATAFORMA.barrio) : esc(c.direccion || '');
+  return dom ? 'A domicilio' : (c.direccion || '');
 }
-function guiaPaginas() {
+// Arma las hojas: cada aviso va en el primer lugar libre (como se diagrama una revista).
+function guiaHojas() {
   const act = COMERCIOS.filter(c => c.activo !== false);
-  const edicion = new Date().toLocaleDateString('es-AR', { month:'long' }) + ' ' + new Date().getFullYear();
-  const bans = act.filter(c => c.banner && c.banner.titulo);
-  const promos = allPromos();
-  const dest = act.filter(c => c.destacado);
-  const ordenar = l => l.slice().sort((a, b) => a.rubro.localeCompare(b.rubro) || (b.destacado - a.destacado) || a.nombre.localeCompare(b.nombre));
-  const coms = ordenar(act.filter(c => !esServ(c))), servs = ordenar(act.filter(esServ));
-  const pags = [];
-  // Avisos a página completa (banners)
-  bans.forEach(c => pags.push({ t:'Aviso', html: `<div class="gad" style="background:${c.color}">
-      <span class="gk">Aviso</span>
-      <span class="gnm">${esc(c.nombre)}</span>
-      <b class="gtit">${esc(c.banner.titulo)}</b>
-      ${c.banner.sub ? `<span class="gsub">${esc(c.banner.sub)}</span>` : ''}
-      <span class="gdat">${esc(c.rubro)} · ${guiaDonde(c)}<br>${esc(estado(c).txt)}</span>
-      <div class="gacts">${guiaWa(c)}${guiaVer(c)}</div></div>` }));
-  // Cupones de promos
-  for (let i = 0; i < promos.length; i += 6) pags.push({ t:'Promos', html: `<h2 class="gh">Promos para aprovechar${i ? ' <small>(cont.)</small>' : ''}</h2><p class="gnote">Mostrá esta guía en el comercio o escribile por WhatsApp.</p>
-      <div class="gcup">${promos.slice(i, i + 6).map(p => `<a class="cup" href="#/c/${p.c.id}"><span class="sc">✂</span><b class="cb">${esc(p.badge)}</b><span class="ct">${esc(p.titulo)}</span><span class="cc">${esc(p.c.nombre)}</span><span class="cw">${esc(p.cuando)}</span></a>`).join('')}</div>` });
-  // Destacados: medio aviso cada uno
-  for (let i = 0; i < dest.length; i += 2) pags.push({ t:'Destacados', html: `<h2 class="gh">Destacados del barrio</h2>${dest.slice(i, i + 2).map(c => `<div class="ghalf">
-      <div class="gband" style="background:${c.color}"><span>${esc(c.rubro)}</span><span>${esc(c.dist || '')}</span></div>
-      <div class="gin"><b class="gnm2">${esc(c.nombre)}</b><p>${esc(c.desc || '')}</p>
-      ${(c.promos || [])[0] ? `<p class="gpr"><b>${esc(c.promos[0].badge)}</b> ${esc(c.promos[0].titulo)}</p>` : ''}
-      <span class="gdat2">${ic('pin', 14)} ${guiaDonde(c)} · ${esc(estado(c).txt)}</span>
-      <div class="gacts">${guiaWa(c)}${guiaVer(c)}</div></div></div>`).join('')}` });
-  // Guía por rubro (clasificados)
-  const clasif = (lista, titulo, item) => {
-    let pag = null, n = 0, rub = null, prev = null;
-    lista.forEach(c => {
-      if (!pag || n >= 6) { pag = { t:titulo, rows:[] }; pags.push(pag); n = 0; rub = null; }
-      if (c.rubro !== rub) { pag.rows.push(`<div class="grub">${esc(c.rubro)}${c.rubro === prev ? ' (cont.)' : ''}</div>`); rub = c.rubro; }
-      pag.rows.push(item(c)); n++; prev = c.rubro;
-    });
-    pags.filter(p => p.t === titulo).forEach((p, k) => { p.html = `<h2 class="gh">${titulo}${k ? ' <small>(cont.)</small>' : ''}</h2>${p.rows.join('')}`; });
-  };
-  clasif(coms, 'Guía de comercios', c => `<a class="gent ${c.destacado ? 'dst' : ''}" href="#/c/${c.id}">
-      <span class="gl"><b>${esc(c.nombre)}</b><i></i><span>${esc(c.dist || '')}</span></span>
-      <span class="gd">${esc(c.desc || '')}</span>
-      <span class="gd2">${guiaDonde(c)}${c.whatsapp ? ' · WhatsApp ' + esc(c.whatsapp.replace(/^549/, '')) : ''}${c.plan === 'completo' ? ' · <b>Compra online</b>' : ''}</span></a>`);
-  clasif(servs, 'Guía de servicios', c => `<a class="gent ${c.destacado ? 'dst' : ''}" href="#/c/${c.id}">
-      <span class="gl"><b>${esc(c.nombre)}</b><i></i><span>${c.plan === 'completo' ? 'Turnos online' : 'Turnos por WhatsApp'}</span></span>
-      <span class="gd">${(c.servicios || []).filter(x => x.activo !== false).slice(0, 3).map(x => esc(x.n) + ' ' + precioServ(x)).join(' · ') || esc(c.desc || '')}</span>
-      <span class="gd2">${guiaDonde(c)}${c.whatsapp ? ' · WhatsApp ' + esc(c.whatsapp.replace(/^549/, '')) : ''}</span></a>`);
-  // Portada con sumario
-  const sec = {}; pags.forEach((p, i) => { if (!(p.t in sec)) sec[p.t] = i + 2; });
-  const sum = [['Aviso', 'Avisos del mes'], ['Promos', 'Promos para aprovechar'], ['Destacados', 'Destacados del barrio'], ['Guía de comercios', 'Guía de comercios'], ['Guía de servicios', 'Guía de servicios']].filter(([k]) => k in sec);
-  const tapa = bans[0] || dest[0];
-  pags.unshift({ t:'Portada', html: `<div class="gcov">
-      <div class="gmast">Guía<small>del barrio</small></div>
-      <div class="grule"></div>
-      <div class="ged"><span>${esc(PLATAFORMA.barrio)}</span><span>Edición ${esc(edicion)}</span><span>Gratis</span></div>
-      <h1 class="ghead">Todo lo que ${esc(PLATAFORMA.barrio)} tiene para ofrecer, a la vuelta de tu casa</h1>
-      ${tapa ? `<a class="gtapa" href="#/c/${tapa.id}" style="border-color:${tapa.color}"><span class="gk2" style="background:${tapa.color}">En esta edición</span><b>${esc(tapa.banner && tapa.banner.titulo ? tapa.banner.titulo : tapa.nombre)}</b><span>${esc(tapa.nombre)} · ${esc(tapa.rubro)}</span></a>` : ''}
-      ${cargando && !act.length ? '<p class="gnote">Cargando la edición…</p>' : `<div class="gsum"><b>En este número</b>${sum.map(([k, n]) => `<span class="gsl"><span>${n}</span><i></i><span>pág. ${sec[k]}</span></span>`).join('')}
-        <span class="gsl"><span>${act.filter(c => !esServ(c)).length} comercios · ${act.filter(esServ).length} servicios · ${promos.length} promos</span></span></div>`}
-      <p class="gswipe">Deslizá para hojear →</p>
-      <p class="gby">Una publicación de ${esc(PLATAFORMA.nombre)}</p></div>` });
-  // Contratapa
-  pags.push({ t:'Contratapa', html: `<div class="gback">
-      <h2 class="gh" style="text-align:center">¿Tenés un comercio o das un servicio?</h2>
-      <p style="text-align:center;margin:0 0 6px">Aparecé en la próxima edición de la Guía y en ${esc(PLATAFORMA.nombre)} todo el mes.</p>
-      <div class="gplan"><b>Publicidad</b><span>${money(PLATAFORMA.pagos.publicidad.trimestral.precio)} por trimestre</span></div>
-      <div class="gplan"><b>Completo: vendé o tomá turnos online</b><span>${money(PLATAFORMA.pagos.completo.promo.precio)} el primer trimestre + ${PCT()}</span></div>
-      <a class="gbtn" href="#/comercios" style="align-self:center">Quiero aparecer ›</a>
-      <button class="btn" data-a="guiaclose" style="margin-top:18px">Entrar a ${esc(PLATAFORMA.nombre)}</button></div>` });
-  return pags;
+  const peso = { completa:4, media:3, cuarto:2, octavo:1 };
+  const avisos = act.map(c => ({ c, tam: guiaTam(c) })).sort((a, b) => peso[b.tam] - peso[a.tam] || (b.c.destacado - a.c.destacado) || ((a.c.guia || {}).orden || 100) - ((b.c.guia || {}).orden || 100));
+  const hojas = [], nueva = () => { const h = { occ: [[0, 0], [0, 0], [0, 0], [0, 0]], items: [] }; hojas.push(h); return h; };
+  const tapa = nueva(); tapa.occ[0] = [1, 1]; tapa.items.push({ mast:true, r:0, col:0, w:2, h:1 });
+  const cabe = (h, r, col, w, hh) => { if (r + hh > 4 || col + w > 2) return false; for (let i = r; i < r + hh; i++) for (let j = col; j < col + w; j++) if (h.occ[i][j]) return false; return true; };
+  const ubicar = (h, w, hh) => { for (let r = 0; r < 4; r++) for (let col = 0; col < 2; col++) if (cabe(h, r, col, w, hh)) return [r, col]; return null; };
+  avisos.forEach((a, k) => {
+    const t = GUIA_TAM[a.tam]; let h = null, pos = null;
+    for (const x of hojas) { pos = ubicar(x, t.w, t.h); if (pos) { h = x; break; } }
+    if (!h) { h = nueva(); pos = ubicar(h, t.w, t.h); }
+    for (let i = pos[0]; i < pos[0] + t.h; i++) for (let j = pos[1]; j < pos[1] + t.w; j++) h.occ[i][j] = 1;
+    h.items.push({ c:a.c, tam:a.tam, k, r:pos[0], col:pos[1], w:t.w, h:t.h });
+  });
+  // Lugares vacíos: “Espacio disponible” para vender.
+  hojas.forEach(h => { for (let r = 0; r < 4; r++) for (let col = 0; col < 2; col++) if (!h.occ[r][col]) { h.occ[r][col] = 1; h.items.push({ libre:true, r, col, w:1, h:1 }); } });
+  return hojas;
 }
 function viewGuia() {
-  const pags = guiaPaginas(), n = pags.length;
+  const hojas = guiaHojas(), n = hojas.length + 1;
   ui.magPg = Math.min(ui.magPg || 0, n - 1);
+  const edicion = new Date().toLocaleDateString('es-AR', { month:'long' }) + ' ' + new Date().getFullYear();
+  const celda = it => {
+    const pos = `grid-area:${it.r + 1} / ${it.col + 1} / span ${it.h} / span ${it.w}`;
+    if (it.mast) return `<div class="mast" style="${pos}"><span class="mvert">Año ${Math.ceil(guiaNumero() / 12)} · N° ${guiaNumero()} · ${esc(edicion)}</span>
+      <div class="mbody"><b class="mnm">${esc(PLATAFORMA.nombre)}</b><i class="mlema">La guía del barrio</i>
+      <span class="mdist">Distribución digital en <b>${esc(PLATAFORMA.barrio)}</b>${PLATAFORMA.proximamente.length ? ' · Próximamente ' + PLATAFORMA.proximamente.map(esc).join(' - ') : ''}</span>
+      <a href="#/comercios" class="mcta">Anunciá tu comercio acá ›</a></div></div>`;
+    if (it.libre) return `<a class="aviso libre" href="#/comercios" style="${pos}"><b>Espacio disponible</b><span>Anunciá tu comercio o servicio en la guía</span></a>`;
+    const img = it.c.guia && it.c.guia.img;
+    return `<a class="aviso t-${it.tam} ${img ? 'img' : ''}" href="#/c/${it.c.id}" style="${pos};--ink:${TINTAS[it.k % TINTAS.length]}" aria-label="Aviso de ${esc(it.c.nombre)}">${img ? `<img src="${esc(img)}" alt="Aviso de ${esc(it.c.nombre)}" loading="lazy">` : avisoArmado(it.c, it.tam, it.k)}</a>`;
+  };
+  const contra = `<section class="pg"><div class="hoja contra"><div class="aviso libre" style="grid-area:1 / 1 / span 4 / span 2;gap:14px">
+      <b style="font-size:30px">¿Querés estar en la próxima edición?</b>
+      <span>Pasanos tu aviso (una foto o un diseño) y aparecé en la guía y en ${esc(PLATAFORMA.nombre)} todo el mes.</span>
+      <span><b>Publicidad:</b> ${money(PLATAFORMA.pagos.publicidad.trimestral.precio)} por trimestre<br><b>Completo:</b> vendé o tomá turnos online, ${money(PLATAFORMA.pagos.completo.promo.precio)} el primer trimestre + ${PCT()}</span>
+      <a href="#/comercios" class="mcta" style="align-self:center">Quiero anunciar ›</a></div></div><div class="folio">— ${n} —</div></section>`;
   return `<div class="mag">
     <div class="mbar"><span class="row" style="gap:8px;min-width:0">${ic('book', 20)}<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Guía de ${esc(PLATAFORMA.barrio)}</b></span>
-      <button class="mclose" data-a="guiaclose">Entrar a la app ✕</button></div>
-    <div class="pages" id="pages">${pags.map((p, i) => `<section class="pg"><div class="paper">${p.html}<div class="folio">— ${i + 1} —</div></div></section>`).join('')}</div>
+      <span style="font-size:13px;opacity:.8;flex:none">Edición ${esc(edicion)}</span></div>
+    <div class="pages" id="pages">${hojas.map((h, i) => `<section class="pg"><div class="hoja">${h.items.map(celda).join('')}</div><div class="folio">— ${i + 1} —${i === 0 ? ' · Deslizá para hojear →' : ''}</div></section>`).join('')}${contra}</div>
     <div class="mbot"><button class="mnav" data-a="magp" aria-label="Página anterior">‹</button><span id="magn">Página ${ui.magPg + 1} de ${n}</span><button class="mnav" data-a="magn" aria-label="Página siguiente">›</button></div>
-  </div>`;
+    ${bottomNav('guia')}</div>`;
+}
+// Admin: subir la imagen del aviso que pasa el cliente.
+function guiaAdminHtml(c) {
+  const tam = guiaTam(c), img = c.guia && c.guia.img, t = GUIA_TAM[tam];
+  return `<section class="card box"><h2>Aviso en la guía del barrio</h2>
+    <p class="note" style="margin:0">Subí el aviso que te pasa el cliente (foto o diseño). Si no subís ninguno, la guía arma uno con sus datos.</p>
+    <div class="grid" style="gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-items:start">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <label class="f">Tamaño en la guía<select data-a="guiatam" data-v="${esc(c.id)}">${Object.entries(GUIA_TAM).map(([k, x]) => `<option value="${k}" ${k === tam ? 'selected' : ''}>${x.txt}</option>`).join('')}</select></label>
+        <p class="note" style="margin:0">Medida ideal de la imagen: <b>${t.px} px</b> (o el doble). Si no coincide, se ajusta sin recortar.</p>
+        <label class="btn ol" style="cursor:pointer">${img ? 'Cambiar imagen' : 'Subir imagen del aviso'}<input type="file" accept="image/*" data-a="guiaimg" data-v="${esc(c.id)}" hidden></label>
+        ${img ? `<button class="btn sm ol" data-a="guiaquitar" data-v="${esc(c.id)}">Quitar imagen y usar el aviso armado</button>` : ''}
+      </div>
+      <div><p class="sub" style="margin:0 0 6px">Así se ve en la guía:</p>
+        <div class="hoja" style="max-width:300px;margin:0"><a class="aviso t-${tam} ${img ? 'img' : ''}" style="grid-area:1 / 1 / span ${t.h} / span ${t.w}">${img ? `<img src="${esc(img)}" alt="Aviso de ${esc(c.nombre)}">` : avisoArmado(c, tam, 0)}</a></div></div>
+    </div></section>`;
+}
+async function achicarImagen(file, max) {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = url; });
+    const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+    const cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+    const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
+    return cv;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function guardarGuia(cid, cambio) {
+  if (!REAL) { const c = byId(cid); if (!c) return; c.guia = { ...(c.guia || {}), ...cambio }; try { saveDemo(); } catch (e) { toast('La imagen es muy pesada para el modo demo'); return; } render(); toast('Aviso actualizado'); return; }
+  const d = await sb.from('comercios').select('guia').eq('id', cid).single();
+  if (d.error) { toast(/guia/.test(d.error.message) ? 'Falta correr guia.sql en Supabase' : 'No se pudo guardar: ' + d.error.message); return; }
+  const { error } = await sb.from('comercios').update({ guia: { ...(d.data.guia || {}), ...cambio } }).eq('id', cid);
+  toast(error ? 'No se pudo guardar: ' + error.message : 'Aviso actualizado'); recargar(); cargarCatalogo();
+}
+async function subirAviso(cid, file) {
+  if (!file) return;
+  if (!/^image\//.test(file.type)) { toast('Elegí una imagen (JPG o PNG)'); return; }
+  toast('Subiendo el aviso…');
+  try {
+    if (!REAL) { const cv = await achicarImagen(file, 900); return guardarGuia(cid, { img: cv.toDataURL('image/jpeg', .8) }); }
+    const cv = await achicarImagen(file, 1600), blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .85));
+    const ruta = `${cid}/${Date.now()}.jpg`;
+    const { error } = await sb.storage.from('guia').upload(ruta, blob, { contentType:'image/jpeg' });
+    if (error) { toast(/bucket|not found/i.test(error.message) ? 'Falta correr guia.sql en Supabase' : 'No se pudo subir: ' + error.message); return; }
+    await guardarGuia(cid, { img: sb.storage.from('guia').getPublicUrl(ruta).data.publicUrl });
+  } catch (e) { toast('No se pudo leer la imagen. Probá con otra (JPG o PNG).'); }
 }
 function magIr(d) { const el = $('#pages'); if (el) el.scrollTo({ left: (Math.round(el.scrollLeft / el.clientWidth) + d) * el.clientWidth, behavior:'smooth' }); }
 document.addEventListener('scroll', e => {
@@ -1607,6 +1618,8 @@ document.addEventListener('change', async e => {
   if (a === 'mes') { ui.mes = e.target.value; render(); }
   if (a === 'tserv' && sheetTurno) { Object.assign(sheetTurno, { sid: e.target.value, inicio:null }); renderTurno(); }
   if (e.target.name === 'pago') ui.pago = e.target.value;
+  if (a === 'guiatam') return guardarGuia(v, { tam: e.target.value });
+  if (a === 'guiaimg') return subirAviso(v, e.target.files[0]);
   if (!REAL) return;
   if (a === 'precio' || a === 'activo') {
     const cambio = a === 'precio' ? { p: Math.max(0, Number(e.target.value) || 0) } : { activo: e.target.checked };
@@ -1658,9 +1671,9 @@ document.addEventListener('click', async e => {
   const c = sheetShop || shopNow();
   switch (a) {
     case 'rubro': ui.rubro = v; render(); break;
-    case 'guiaclose': ui.magPg = 0; go('#/'); break;
     case 'magp': magIr(-1); break;
     case 'magn': magIr(1); break;
+    case 'guiaquitar': if (confirm('¿Quitar la imagen del aviso? La guía va a mostrar el aviso armado con sus datos.')) await guardarGuia(v, { img: null }); break;
     case 'rubroS': ui.rubroS = v; render(); break;
     case 'tpedir': if (c) openTurno(c, v); break;
     case 'tdia': Object.assign(sheetTurno, { fecha:v, inicio:null }); renderTurno(); break;
@@ -1773,8 +1786,6 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && (sheetShop || sheet
 
 // ---------- Arranque ----------
 async function iniciar() {
-  // La guía del barrio aparece cada vez que se abre la app (una vez por sesión).
-  try { if (!location.hash.replace(/^#\/?/, '') && !sessionStorage.getItem('guia')) { sessionStorage.setItem('guia', '1'); history.replaceState(null, '', '#/guia'); } } catch (e) {}
   if (!REAL) { const d = store.get('demo-db', null); if (Array.isArray(d) && d.length) COMERCIOS = d.map(c => { const o = DEMO_INICIAL.find(x => x.id === c.id); return c.pago ? c : { ...c, pago: o ? o.pago : pagoDefault(c.plan), pagoDesde: o ? o.pagoDesde : mesKey(new Date()) }; }); cargando = false; render(); return; }
   const cache = store.get('catalogo', null); COMERCIOS = Array.isArray(cache) ? cache : [];
   render();

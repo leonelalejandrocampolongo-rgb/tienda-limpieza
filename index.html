@@ -55,6 +55,7 @@ main{flex:1;padding:16px 16px 24px;display:flex;flex-direction:column;gap:22px}
 .tag{align-self:flex-start;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
 .tag.ad{color:var(--ad);background:var(--adbg)}.tag.ok{color:#166534;background:#DCFCE7}.tag.gr{color:#44403C;background:#F5F5F4}.tag.bl{color:#075985;background:#E0F2FE}.tag.red{color:#991B1B;background:#FEE2E2}
 .shop{display:flex;gap:12px;align-items:center;padding:12px}
+.accion{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;height:34px;padding:0 12px;border-radius:999px;font-weight:700;font-size:14px;color:#fff;background:var(--go)}.accion.tur{background:var(--brand)}
 .shop.dest{border-color:#FDBA74}
 .av{flex:none;width:56px;height:56px;border-radius:14px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800}
 .nm{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -604,7 +605,7 @@ addEventListener('hashchange', () => { closeSheet(); render(); scrollTo(0, 0); }
 function bottomNav(on) {
   const hoy = hoyISO(), pend = store.get('pedidos', []).length + store.get('mis-turnos', []).filter(t => t.fecha >= hoy && activo({ estado: estadoMio(t) })).length;
   const a = (h, k, ico, txt) => `<a href="${h}" class="${on === k ? 'on' : ''}" ${on === k ? 'aria-current="page"' : ''}>${ic(ico)}${txt}</a>`;
-  return `<nav class="bot">${a('#/', 'guia', 'book', 'Guía')}${a('#/buscar', 'home', 'search', 'Buscar')}${a('#/servicios', 'serv', 'cal', 'Servicios')}${a('#/promos', 'promos', 'gift', 'Promos')}${a('#/pedidos', 'pedidos', 'bag', 'Mis pedidos' + (pend ? ` (${pend})` : ''))}${a('#/comercios', 'mas', 'store', 'Comercios')}</nav>`;
+  return `<nav class="bot">${a('#/', 'guia', 'book', 'Guía')}${a('#/buscar', 'home', 'search', 'Buscar')}${a('#/promos', 'promos', 'gift', 'Promos')}${a('#/pedidos', 'pedidos', 'bag', 'Mis pedidos' + (pend ? ` (${pend})` : ''))}${a('#/comercios', 'mas', 'store', 'Comercios')}</nav>`;
 }
 function topHeader(withSearch = true) {
   return `<header class="top">
@@ -621,8 +622,8 @@ function shopCard(c) {
     <div style="flex:1;display:flex;flex-direction:column;gap:3px">
       <div class="row" style="gap:6px"><span class="nm">${esc(c.nombre)}</span>${c.destacado ? '<span class="tag ad" style="font-size:11px">Destacado</span>' : ''}</div>
       <span class="sub">${esc(c.rubro)} · ${esc(c.dist)} · <span class="${e.abierto ? 'open' : 'closed'}">${e.abierto ? 'Abierto' : 'Cerrado'}</span></span>
-      ${esServ(c) ? (c.plan === 'completo' ? `<span class="tag ok row" style="gap:4px">${ic('cal', 13)}Turnos online</span>` : '<span class="tag gr">Turnos por WhatsApp</span>')
-        : c.plan === 'completo' ? `<span class="tag ok row" style="gap:4px">${ic('cart', 13)}Compra online · Envío ${money((c.envio || {}).costo || 0)}</span>` : '<span class="tag gr">Consultá por WhatsApp</span>'}
+      ${esServ(c) ? (c.plan === 'completo' ? `<span class="accion tur" data-a="treservar" data-v="${c.id}" role="button">${ic('cal', 16)}Reservar turno</span>` : '<span class="tag gr">Turnos por WhatsApp</span>')
+        : c.plan === 'completo' ? `<span class="row" style="gap:8px;flex-wrap:wrap"><span class="accion">${ic('cart', 16)}Comprar online</span><span class="sub">Envío ${money((c.envio || {}).costo || 0)}</span></span>` : '<span class="tag gr">Consultá por WhatsApp</span>'}
     </div>${ic('chev', 20, 'style="color:#A8A29E;flex:none"')}</a>`;
 }
 function allPromos() { return COMERCIOS.filter(c => c.activo !== false).flatMap(c => (c.promos || []).map(p => ({ ...p, c }))); }
@@ -633,21 +634,27 @@ function promoCard(p) {
 function viewHome() {
   const q = ui.q.trim().toLowerCase();
   const match = c => !q || (c.nombre + ' ' + c.rubro + ' ' + (c.productos || []).map(p => p.n).join(' ') + ' ' + (c.servicios || []).map(x => x.n).join(' ')).toLowerCase().includes(q);
-  const servs = COMERCIOS.filter(c => c.activo !== false && esServ(c));
-  const list = COMERCIOS.filter(c => c.activo !== false && (q ? true : !esServ(c)) && (ui.rubro === 'Todos' || c.rubro === ui.rubro) && match(c))
-    .sort((a, b) => (b.destacado - a.destacado) || (b.plan === 'completo') - (a.plan === 'completo'));
-  const bans = COMERCIOS.filter(c => c.activo !== false && c.banner && c.banner.titulo);
+  const act = COMERCIOS.filter(c => c.activo !== false);
+  const rubros = [...new Set([...RUBROS, ...RUBROS_SERV, ...act.map(c => c.rubro)])].filter(r => act.some(c => c.rubro === r));
+  if (ui.rubro !== 'Todos' && !rubros.includes(ui.rubro)) ui.rubro = 'Todos';
+  const FILTROS = { todo:'Todo', online:'Comprá online', turnos:'Reservá turno' };
+  const filtro = FILTROS[ui.filtro] ? ui.filtro : 'todo';
+  const okFiltro = c => filtro === 'online' ? !esServ(c) && c.plan === 'completo' : filtro === 'turnos' ? esServ(c) && c.plan === 'completo' : true;
+  const list = act.filter(c => (ui.rubro === 'Todos' || c.rubro === ui.rubro) && okFiltro(c) && match(c))
+    .sort((a, b) => (b.destacado - a.destacado) || (b.plan === 'completo') - (a.plan === 'completo') || a.nombre.localeCompare(b.nombre));
+  const porRubro = ui.rubro === 'Todos' && !q ? rubros.map(r => [r, list.filter(c => c.rubro === r)]).filter(([, l]) => l.length) : null;
+  const vacio = `<p class="card note" style="padding:20px;text-align:center;margin:0">${cargando ? 'Cargando comercios…' : errorCarga ? 'No pudimos cargar los comercios. Revisá tu conexión y volvé a abrir la app.' : q ? `No encontramos nada con “${esc(ui.q)}”.` : 'No hay comercios con ese filtro.'}</p>`;
+  const bans = act.filter(c => c.banner && c.banner.titulo);
   const last = store.get('pedidos', [])[0];
   return `<div class="app">${topHeader()}
   <main>
     ${bans.length ? `<div class="hs" style="scroll-snap-type:x mandatory">${bans.map((ban, i) => `<a href="#/c/${ban.id}" class="banner" style="flex:none;width:${bans.length > 1 ? '88%' : '100%'};scroll-snap-align:center"><span class="k">Publicidad</span><span style="font-size:13px;font-weight:600;color:#FED7AA">${esc(ban.nombre)}${ban.dist ? ' · a ' + esc(ban.dist) : ''}</span><b>${esc(ban.banner.titulo)}</b><span style="font-size:14px;color:#FFEDD5">${esc(ban.banner.sub || '')}</span>${bans.length > 1 ? `<span class="dots">${bans.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span>` : ''}</a>`).join('')}</div>` : ''}
     ${last && byId(last.comercio) ? `<button class="card row" data-a="repeat" style="padding:14px;text-align:left;border-color:#A7F3D0;background:#ECFDF5">${ic('repeat', 22, 'style="color:#047857;flex:none"')}<span style="flex:1"><b style="display:block">Repetir último pedido</b><span class="sub">${esc(byId(last.comercio).nombre)} · ${money(last.total)}</span></span>${ic('chev', 20)}</button>` : ''}
-    ${servs.length && !q ? `<a href="#/servicios" class="card row svc" style="border-color:#99F6E4;background:#F0FDFA">${ic('cal', 26, 'style="color:var(--brand);flex:none"')}<span style="flex:1"><b style="display:block">Servicios y turnos online</b><span class="sub">${esc([...new Set(servs.map(c => c.rubro))].slice(0, 3).join(', '))}${servs.length > 3 ? ' y más' : ''} · ${servs.length} en el barrio</span></span>${ic('chev', 20)}</a>` : ''}
-    <section class="sec"><h2>Rubros</h2><div class="hs">${['Todos', ...RUBROS].map(r => `<button class="chip ${ui.rubro === r ? 'on' : ''}" data-a="rubro" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div></section>
+    <section class="sec"><div class="hs">${Object.entries(FILTROS).map(([k, t]) => `<button class="chip ${filtro === k ? 'on' : ''}" data-a="filtro" data-v="${k}">${k === 'online' ? ic('cart', 16, 'style="vertical-align:-3px;margin-right:4px"') : k === 'turnos' ? ic('cal', 16, 'style="vertical-align:-3px;margin-right:4px"') : ''}${t}</button>`).join('')}</div>
+      <h2 style="margin-top:6px">Rubros</h2><div class="hs">${['Todos', ...rubros].map(r => `<button class="chip ${ui.rubro === r ? 'on' : ''}" data-a="rubro" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div></section>
     ${!q && ui.rubro === 'Todos' ? `<section class="sec"><div class="row sp"><h2>Promos del barrio</h2><a href="#/promos" class="sub" style="font-weight:600;color:var(--brand)">Ver todas</a></div><div class="hs">${allPromos().slice(0, 6).map(promoCard).join('')}</div></section>` : ''}
-    <section class="sec"><div class="row sp"><h2>${ui.rubro === 'Todos' ? 'Comercios en ' + esc(PLATAFORMA.barrio) : esc(ui.rubro)}</h2><span class="sub">${list.length} comercio${list.length === 1 ? '' : 's'}</span></div>
-      ${list.map(shopCard).join('') || `<p class="card note" style="padding:20px;text-align:center;margin:0">${cargando ? 'Cargando comercios…' : errorCarga ? 'No pudimos cargar los comercios. Revisá tu conexión y volvé a abrir la app.' : `No encontramos comercios con “${esc(ui.q)}”.`}</p>`}
-    </section>
+    ${porRubro ? (porRubro.length ? porRubro.map(([r, l]) => `<section class="sec"><div class="row sp"><h2>${esc(r)}</h2><span class="sub">${l.length}</span></div>${l.map(shopCard).join('')}</section>`).join('') : vacio)
+      : `<section class="sec"><div class="row sp"><h2>${q ? 'Resultados' : esc(ui.rubro)}</h2><span class="sub">${list.length} resultado${list.length === 1 ? '' : 's'}</span></div>${list.map(shopCard).join('') || vacio}</section>`}
     <a href="#/comercios" class="cta"><span style="font-size:13px;font-weight:600;color:#99F6E4">¿Tenés un comercio en el barrio?</span><span style="font-size:20px;font-weight:800;line-height:1.2">Aparecé en ${esc(PLATAFORMA.nombre)} y llegá a tus vecinos</span><span style="font-size:14px;color:#CCFBF1">Publicidad desde ${money(PLATAFORMA.pagos.publicidad.trimestral.precio)} por trimestre · o vendé online con el plan Completo.</span><span class="btn" style="align-self:flex-start;margin-top:8px;background:#FDE68A;color:var(--brand2)">Sumar mi comercio</span></a>
   </main>${bottomNav('home')}</div>`;
 }
@@ -1592,7 +1599,7 @@ function render(keepSheet) {
   if (r === 'c' && byId(id)) { html = viewShop(byId(id)); if (REAL && !vistoEnSesion[id]) { vistoEnSesion[id] = 1; contar(id, 'vistas'); } }
   else if (r === 'c' && cargando) html = `<div class="app">${topHeader(false)}<main><p class="note" style="text-align:center">Cargando…</p></main></div>`;
   else if (r === 'promos') html = viewPromos();
-  else if (r === 'servicios') html = viewServicios();
+  else if (r === 'servicios') { ui.filtro = 'turnos'; html = viewHome(); }
   else if (r === 'pedidos') html = viewPedidos();
   else if (r === 'comercios') html = viewComercios();
   else if (r === 'panel') html = viewPanel();
@@ -1671,6 +1678,8 @@ document.addEventListener('click', async e => {
   const c = sheetShop || shopNow();
   switch (a) {
     case 'rubro': ui.rubro = v; render(); break;
+    case 'filtro': ui.filtro = v; render(); break;
+    case 'treservar': { e.preventDefault(); const cc = byId(v); if (!cc) break; const sv = (cc.servicios || []).find(x => x.activo !== false); addEventListener('hashchange', () => openTurno(cc, sv && sv.id), { once:true }); location.hash = '#/c/' + v; break; }
     case 'magp': magIr(-1); break;
     case 'magn': magIr(1); break;
     case 'atras': if (history.length > 1) history.back(); else go('#/buscar'); break;

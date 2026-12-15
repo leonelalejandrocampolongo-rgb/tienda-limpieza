@@ -660,7 +660,7 @@ function viewHome() {
 }
 
 function viewPromos() {
-  return `<div class="app">${topHeader(false)}<main><section class="sec"><h1 style="font-size:24px">Promos del barrio</h1><p class="sub" style="margin:0">Ofertas de los comercios de ${esc(PLATAFORMA.barrio)}. Son espacios publicitarios.</p>
+  return `<div class="app">${topHeader(false)}<main><section class="sec"><h1 style="font-size:24px">Promos del barrio</h1><p class="sub" style="margin:0">Ofertas de los comercios de la Guía barrial. Son espacios publicitarios.</p>
   ${allPromos().map(p => `<a href="#/c/${p.c.id}" class="card row" style="padding:14px;gap:12px"><span class="av" style="width:52px;height:52px;font-size:15px;background:var(--adbg);color:var(--ad)">${esc(p.badge)}</span><span style="flex:1"><b style="display:block">${esc(p.titulo)}</b><span class="sub">${esc(p.c.nombre)} · ${esc(p.cuando)}</span></span>${ic('chev', 20)}</a>`).join('')}
   </section></main>${bottomNav('promos')}</div>`;
 }
@@ -678,7 +678,7 @@ function viewShop(c) {
   const promos = c.promos.length ? `<section class="sec"><h2>Promos vigentes</h2>${c.promos.map(p => `<div class="card row" style="padding:14px;gap:12px;border-color:#FED7AA"><span class="av" style="width:52px;height:52px;font-size:15px;background:var(--adbg);color:var(--ad)">${esc(p.badge)}</span><span><b style="display:block">${esc(p.titulo)}</b><span class="sub">${esc(p.cuando)}</span></span></div>`).join('')}</section>` : '';
   const horas = `<section class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px"><h2 style="font-size:18px">Horarios y dirección</h2>
       ${(c.agenda && c.agenda.horas ? [1, 2, 3, 4, 5, 6, 0].map(d => [DIAS[d], c.agenda.horas[d] || []]) : [['Lunes a viernes', c.horas.lv], ['Sábados', c.horas.sab], ['Domingos', c.horas.dom]]).map(([d, r]) => `<div class="row sp" style="font-size:15px"><span style="color:var(--mut)">${d}</span><b style="font-weight:600">${horarioTxt(r)}</b></div>`).join('')}
-      <div class="row" style="font-size:15px;border-top:1px solid var(--line);padding-top:10px">${ic('pin', 20, 'style="color:var(--brand);flex:none"')}${soloDom ? 'Atiende a domicilio en ' + esc(PLATAFORMA.barrio) : esc(c.direccion) + ', ' + esc(PLATAFORMA.barrio)}</div></section>`;
+      <div class="row" style="font-size:15px;border-top:1px solid var(--line);padding-top:10px">${ic('pin', 20, 'style="color:var(--brand);flex:none"')}${soloDom ? 'Atiende a domicilio' : esc(c.direccion)}</div></section>`;
   if (esServ(c)) {
     const sv = (c.servicios || []).filter(x => x.activo !== false), on = c.plan === 'completo';
     const lista = `<section class="sec"><h2>Servicios</h2>${sv.length ? sv.map(x => `<div class="card svc"><div style="flex:1;display:flex;flex-direction:column;gap:3px"><b>${esc(x.n)}</b><span class="sub" style="font-size:14px">${Number(x.dur)} min · ${MODS[x.mod] || MODS.local}</span><span style="font-weight:800">${esc(precioServ(x))}</span></div>${on ? `<button class="btn sm go" data-a="tpedir" data-v="${esc(x.id)}" aria-label="Reservar ${esc(x.n)}">Reservar</button>` : ''}</div>`).join('') : '<p class="note" style="margin:0">Todavía no cargó sus servicios. Escribile por WhatsApp.</p>'}</section>`;
@@ -731,9 +731,9 @@ function viewPedidos() {
 function viewComercios() {
   const G = PLATAFORMA.pagos, P = PLATAFORMA.precios;
   const plan = (t, price, items, cta, hl) => `<div class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px;${hl ? 'border:2px solid var(--go)' : ''}"><div class="row sp"><h2 style="font-size:20px">${t}</h2>${hl ? '<span class="tag ok">Vende online</span>' : ''}</div><b style="font-size:24px">${price}</b><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:15px">${items.map(i => `<li>${i}</li>`).join('')}</ul>${cta}</div>`;
-  const wa = waLink('', `Hola! Tengo un comercio en ${PLATAFORMA.barrio} y quiero sumarme a ${PLATAFORMA.nombre}.`);
+  const wa = waLink('', `Hola! Tengo un comercio y quiero sumarme a ${PLATAFORMA.nombre}.`);
   return `<div class="app">${topHeader(false)}<main>
-    <section class="sec"><h1 style="font-size:26px;line-height:1.15">Sumá tu comercio a ${esc(PLATAFORMA.nombre)}</h1><p style="margin:0;color:var(--mut)">Los vecinos de ${esc(PLATAFORMA.barrio)} te encuentran, te escriben por WhatsApp y, con el plan Completo, te compran desde la app. Cada comercio hace sus entregas.</p></section>
+    <section class="sec"><h1 style="font-size:26px;line-height:1.15">Sumá tu comercio a ${esc(PLATAFORMA.nombre)}</h1><p style="margin:0;color:var(--mut)">Los vecinos del barrio te encuentran, te escriben por WhatsApp y, con el plan Completo, te compran desde la app. Cada comercio hace sus entregas.</p></section>
     ${plan('Publicidad', money(G.publicidad.trimestral.precio) + '<span style="font-size:15px;font-weight:600"> por trimestre</span>', ['Ficha con WhatsApp, llamada y cómo llegar', 'Tus promos en “Promos del barrio”', 'Estadísticas: vistas y clics de vecinos'], `<a class="btn ol" href="${wa}" target="_blank" rel="noopener">Quiero este plan</a>`)}
     ${plan('Completo', money(G.completo.promo.precio) + '<span style="font-size:15px;font-weight:600"> el primer trimestre (promo) + ' + PCT() + ' de las ventas</span><span style="display:block;font-size:14px;font-weight:600;color:var(--mut);margin-top:4px">Después, renovación optativa: ' + money(G.completo.mensual.precio) + ' por mes o ' + money(G.completo.semestral.precio) + ' por semestre</span>', ['Todo lo del plan Publicidad', 'Comercios: tienda online con carrito y descuentos por cantidad', 'Servicios y profesionales: turnos online y agenda en el panel (' + PCT() + ' del precio de cada turno pedido por la app)', 'Pedidos por WhatsApp y cobro con Mercado Pago (próximamente)', 'Panel de pedidos y reporte de ventas'], `<a class="btn go" href="${wa}" target="_blank" rel="noopener">Quiero vender online</a>`, true)}
     <section class="card" style="padding:18px;display:flex;flex-direction:column;gap:8px;border-color:#99F6E4;background:#F0FDFA"><h2 style="font-size:18px">¿Das un servicio?</h2><p style="margin:0;font-size:15px">Peluquerías, salud, oficios, clases, estudios y profesionales: con el plan Completo tus clientes ven tus horarios libres y reservan turno solos. Vos confirmás, bloqueás días y cargás los turnos del teléfono desde tu panel.</p></section>
@@ -805,7 +805,7 @@ function viewPanel() {
   return `<div>${panelTop('Panel del comercio', selMes() + verComo)}
   <div class="pw">
     ${REAL ? '' : '<div class="demo">Demo: datos de ejemplo. Los pedidos que hagas desde este celular aparecen acá; todavía no se comparten entre dispositivos.</div>'}
-    <div class="row sp" style="flex-wrap:wrap;gap:12px;align-items:flex-end"><div><h1 style="font-size:28px;font-weight:800">Hola, ${esc(c.nombre)}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">${esc(PLATAFORMA.barrio)} · ${esc(nombreMes)}</p></div>
+    <div class="row sp" style="flex-wrap:wrap;gap:12px;align-items:flex-end"><div><h1 style="font-size:28px;font-weight:800">Hola, ${esc(c.nombre)}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">Guía barrial · ${esc(nombreMes)}</p></div>
       <div class="card row" style="padding:10px 14px;gap:10px"><span class="sub">Tu plan</span><span class="tag ${comp ? 'ok' : 'ad'}" style="font-size:14px">${comp ? 'Completo' : 'Publicidad'}</span><b style="font-size:14px">${esc(modo(c).txt)} · ${money(modo(c).precio)}${comp ? ' + ' + PCT() : ''}</b></div></div>
     <div class="kpis">${k('Vistas de tu ficha', Number(m.stats.vistas || 0).toLocaleString('es-AR'))}${k('Clics a WhatsApp', m.stats.wa || 0)}${k('Cómo llegar', m.stats.llegar || 0)}${comp ? k('Pedidos del mes', v.ps.length, v.ent.length + ' entregados') : k('Llamadas', m.stats.llamadas || 0)}</div>
     ${comp ? `<section class="card box"><div class="row sp" style="flex-wrap:wrap"><h2>Pedidos del mes</h2><span class="sub">${v.ps.length} pedidos · ${v.cancel} cancelado${v.cancel === 1 ? '' : 's'} (no pagan comisión)</span></div>
@@ -864,9 +864,9 @@ function viewAdmin() {
     ['Promo del día', money(P.promoDia) + '/día', ads.filter(a => a.espacio === 'promo').reduce((a, x) => a + x.dias, 0), diasMes, 'días del mes']];
   const ST = { Cobrado:'ok', Pendiente:'ad', Vencido:'red' }, fl = ui.filtroCobro;
   const nombreMes = REAL ? mesNombre(ui.mes) : MES.nombre;
-  return `<div>${panelTop('Administración', selMes() + `<label class="row" style="font-size:14px;color:#D6D3D1">Zona <select aria-label="Zona"><option>${esc(PLATAFORMA.barrio)}</option></select></label>`)}
+  return `<div>${panelTop('Administración', selMes() + `<label class="row" style="font-size:14px;color:#D6D3D1">Zona <select aria-label="Zona"><option>Guía barrial</option></select></label>`)}
   <div class="pw">${demoNote()}${adminTabs('res')}
-    <div><h1 style="font-size:28px;font-weight:800">Ingresos de ${esc(nombreMes)}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">${cs.length} comercios en ${esc(PLATAFORMA.barrio)} · ${comp.length} Completo, ${pub.length} Publicidad</p></div>
+    <div><h1 style="font-size:28px;font-weight:800">Ingresos de ${esc(nombreMes)}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">${cs.length} comercios en la Guía barrial · ${comp.length} Completo, ${pub.length} Publicidad</p></div>
     <div class="kpis"><div class="kpi" style="background:var(--brand);color:#fff;border-radius:18px"><span style="font-size:13px;color:#CCFBF1">Total a facturar</span><b>${money(rows.reduce((a, r) => a + r.f.total, 0))}</b><span style="font-size:13px;color:#CCFBF1">+ ${money(retenido)} retenidos por Mercado Pago</span></div>
       <div class="card kpi"><span class="sub">Cobrado</span><b style="color:#166534">${money(sum('Cobrado'))}</b><span class="sub">${cnt('Cobrado')} comercios</span></div>
       <div class="card kpi"><span class="sub">Pendiente</span><b style="color:var(--ad)">${money(sum('Pendiente'))}</b><span class="sub">${cnt('Pendiente')} comercios · vence el 10</span></div>
@@ -1163,7 +1163,7 @@ function viewGuia() {
     const pos = `grid-area:${it.r + 1} / ${it.col + 1} / span ${it.h} / span ${it.w}`;
     if (it.mast) return `<div class="mast" style="${pos}"><span class="mvert">Año ${Math.ceil(guiaNumero() / 12)} · N° ${guiaNumero()} · ${esc(edicion)}</span>
       <div class="mbody"><b class="mnm">${esc(PLATAFORMA.nombre)}</b><i class="mlema">La guía del barrio</i>
-      <span class="mdist">Distribución digital en <b>${esc(PLATAFORMA.barrio)}</b>${PLATAFORMA.proximamente.length ? ' · Próximamente ' + PLATAFORMA.proximamente.map(esc).join(' - ') : ''}</span>
+      <span class="mdist">Distribución digital · Comercios y servicios de tu barrio</span>
       <a href="#/comercios" class="mcta">Anunciá tu comercio acá ›</a></div></div>`;
     if (it.libre) return `<a class="aviso libre" href="#/comercios" style="${pos}"><b>Espacio disponible</b><span>Anunciá tu comercio o servicio en la guía</span></a>`;
     const img = it.c.guia && it.c.guia.img;
@@ -1175,7 +1175,7 @@ function viewGuia() {
       <span><b>Publicidad:</b> ${money(PLATAFORMA.pagos.publicidad.trimestral.precio)} por trimestre<br><b>Completo:</b> vendé o tomá turnos online, ${money(PLATAFORMA.pagos.completo.promo.precio)} el primer trimestre + ${PCT()}</span>
       <a href="#/comercios" class="mcta" style="align-self:center">Quiero anunciar ›</a></div></div><div class="folio">— ${n} —</div></section>`;
   return `<div class="mag">
-    <div class="mbar"><span class="row" style="gap:8px;min-width:0">${ic('book', 20)}<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Guía de ${esc(PLATAFORMA.barrio)}</b></span>
+    <div class="mbar"><span class="row" style="gap:8px;min-width:0">${ic('book', 20)}<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Guía barrial</b></span>
       <span style="font-size:13px;opacity:.8;flex:none">Edición ${esc(edicion)}</span></div>
     <div class="pages" id="pages">${hojas.map((h, i) => `<section class="pg"><div class="hoja">${h.items.map(celda).join('')}</div><div class="folio">— ${i + 1} —${i === 0 ? ' · Deslizá para hojear →' : ''}</div></section>`).join('')}${contra}</div>
     <div class="mbot"><button class="mnav" data-a="magp" aria-label="Página anterior">‹</button><span id="magn">Página ${ui.magPg + 1} de ${n}</span><button class="mnav" data-a="magn" aria-label="Página siguiente">›</button></div>
@@ -1242,7 +1242,7 @@ function viewServicios() {
   const list = all.filter(c => (ui.rubroS === 'Todos' || c.rubro === ui.rubroS) && match(c)).sort((a, b) => (b.destacado - a.destacado) || (b.plan === 'completo') - (a.plan === 'completo'));
   return `<div class="app">${topHeader()}
   <main>
-    <section class="sec"><h1 style="font-size:24px">Servicios del barrio</h1><p class="sub" style="margin:0;font-size:14px">Profesionales y oficios de ${esc(PLATAFORMA.barrio)}. Los que dicen “Turnos online” te dejan reservar en el momento.</p></section>
+    <section class="sec"><h1 style="font-size:24px">Servicios del barrio</h1><p class="sub" style="margin:0;font-size:14px">Profesionales y oficios del barrio. Los que dicen “Turnos online” te dejan reservar en el momento.</p></section>
     ${rubros.length > 2 ? `<div class="hs">${rubros.map(r => `<button class="chip ${ui.rubroS === r ? 'on' : ''}" data-a="rubroS" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''}
     <section class="sec"><div class="row sp"><h2>${ui.rubroS === 'Todos' ? 'Todos los servicios' : esc(ui.rubroS)}</h2><span class="sub">${list.length} servicio${list.length === 1 ? '' : 's'}</span></div>
       ${list.map(shopCard).join('') || `<p class="card note" style="padding:20px;text-align:center;margin:0">${cargando ? 'Cargando…' : q ? `No encontramos servicios con “${esc(ui.q)}”.` : 'Todavía no hay servicios en el barrio.'}</p>`}</section>
@@ -1300,7 +1300,7 @@ function renderTurno() {
       <form id="fturno" style="display:flex;flex-direction:column;gap:12px">
         <label class="f">Nombre<input name="nombre" required autocomplete="name" value="${esc(d.nombre)}"></label>
         <label class="f">Teléfono (WhatsApp)<input name="tel" type="tel" required autocomplete="tel" inputmode="tel" value="${esc(d.tel)}"></label>
-        ${s.mod === 'domicilio' ? `<label class="f">Dirección en ${esc(PLATAFORMA.barrio)}<input name="dir" required autocomplete="street-address" value="${esc(d.dir)}"></label>` : ''}
+        ${s.mod === 'domicilio' ? `<label class="f">Dirección<input name="dir" required autocomplete="street-address" value="${esc(d.dir)}"></label>` : ''}
         <label class="f">Nota (opcional)<input name="nota" maxlength="300" placeholder="${s.mod === 'domicilio' ? 'Ej.: se corta la luz en la cocina' : 'Algo que quieras avisar'}"></label>
         <p class="note" style="margin:0">${g.confirmar ? 'El turno queda confirmado al instante.' : esc(c.nombre) + ' te lo confirma por WhatsApp.'} El pago se arregla directamente con ${esc(c.nombre)}.</p>
         <button class="btn wa" type="submit">${ic('wa', 20)}Confirmar turno</button>
@@ -1314,7 +1314,7 @@ function renderTurno() {
 function reservarTurno(form) {
   const st = sheetTurno, c = st.c, s = c.servicios.find(x => x.id === st.sid), fd = Object.fromEntries(new FormData(form));
   store.set('datos', { ...store.get('datos', {}), nombre:fd.nombre, tel:fd.tel, dir: fd.dir || store.get('datos', {}).dir || '' });
-  const lugar = s.mod === 'domicilio' ? `A domicilio: ${fd.dir}, ${PLATAFORMA.barrio}` : s.mod === 'online' ? 'Online' : `En ${c.direccion}`;
+  const lugar = s.mod === 'domicilio' ? `A domicilio: ${fd.dir}` : s.mod === 'online' ? 'Online' : `En ${c.direccion}`;
   const terminar = (r, w) => {
     const msg = [`Hola ${c.nombre}! Pedí un turno desde ${PLATAFORMA.nombre} (#${r.id})`, '', `• ${s.n} (${s.dur} min)`, `• ${cap(fechaLarga(r.fecha))} a las ${hm(r.inicio)} h`, `• ${lugar}`, s.precio != null && s.precio !== '' ? `• Precio: ${precioServ(s)}` : '', '',
       `Nombre: ${fd.nombre}`, `Teléfono: ${fd.tel}`, fd.nota ? `Nota: ${fd.nota}` : '', '', r.estado === 'confirmado' ? 'Figura confirmado en la app. ¡Nos vemos!' : '¿Me lo confirmás?'].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
@@ -1436,7 +1436,7 @@ function panelServicio(m, c, f, nombreMes, verComo, tm) {
   <div class="pw">
     ${REAL ? '' : '<div class="demo">Demo: turnos de ejemplo. Los turnos que pidas desde este celular aparecen acá; todavía no se comparten entre dispositivos.</div>'}
     ${m.faltaTurnos ? `<div class="demo">Para usar la agenda falta activar los turnos en la base de datos: corré <b>supabase/turnos.sql</b> en Supabase (SQL Editor). Detalle: ${esc(m.faltaTurnos)}</div>` : ''}
-    <div class="row sp" style="flex-wrap:wrap;gap:12px;align-items:flex-end"><div><h1 style="font-size:28px;font-weight:800">Hola, ${esc(c.nombre)}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">${esc(c.rubro)} · ${esc(PLATAFORMA.barrio)}</p></div>
+    <div class="row sp" style="flex-wrap:wrap;gap:12px;align-items:flex-end"><div><h1 style="font-size:28px;font-weight:800">Hola, ${esc(c.nombre)}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">${esc(c.rubro)} · Guía barrial</p></div>
       <div class="card row" style="padding:10px 14px;gap:10px"><span class="sub">Tu plan</span><span class="tag ${on ? 'ok' : 'ad'}" style="font-size:14px">${on ? 'Completo' : 'Publicidad'}</span><b style="font-size:14px">${esc(modo(c).txt)} · ${money(modo(c).precio)}${on ? ' + ' + PCT() + ' por turno' : ''}</b></div></div>
     <div class="kpis">${k('Vistas de tu ficha', Number(m.stats.vistas || 0).toLocaleString('es-AR'), esc(nombreMes))}${k('Clics a WhatsApp', m.stats.wa || 0, esc(nombreMes))}${on ? k('Turnos esta semana', T.filter(t => activo(t) || t.estado === 'realizado').length, T.filter(t => t.estado === 'cancelado').length + ' cancelados') + k('Por confirmar', T.filter(t => t.estado === 'pendiente').length, 'esta semana') : k('Llamadas', m.stats.llamadas || 0)}</div>
     ${on ? `<section class="card box"><div class="row sp" style="flex-wrap:wrap;gap:10px"><h2>Agenda</h2>
@@ -1540,7 +1540,7 @@ function renderSheet() {
     <form id="fpedido" style="display:flex;flex-direction:column;gap:12px">
       <label class="f">Nombre<input name="nombre" required autocomplete="name" value="${esc(d.nombre)}"></label>
       <label class="f">Teléfono<input name="tel" type="tel" required autocomplete="tel" inputmode="tel" value="${esc(d.tel)}"></label>
-      ${ui.entrega === 'envio' ? `<label class="f">Dirección en ${esc(PLATAFORMA.barrio)}<input name="dir" required autocomplete="street-address" value="${esc(d.dir)}"></label>` : ''}
+      ${ui.entrega === 'envio' ? `<label class="f">Dirección<input name="dir" required autocomplete="street-address" value="${esc(d.dir)}"></label>` : ''}
       <label class="f">¿Cómo pagás?<select name="pago">${['Efectivo', 'Transferencia'].map(x => `<option ${ui.pago === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
       <label class="f">Nota para el comercio (opcional)<input name="nota" value=""></label>
       ${tot}
@@ -1558,7 +1558,7 @@ function enviarPedido(form) {
   const terminar = (r, w) => {
     const lineas = r.items.map(i => `• ${i.q} x ${i.n} (${i.s}) — ${money(i.linea)}`);
     const msg = [`Hola ${c.nombre}! Pedido #${r.id} desde ${PLATAFORMA.nombre}`, '', ...lineas, '', `Subtotal: ${money(r.subtotal)}`, r.descuento ? `Descuento por cantidad: −${money(r.descuento)}` : '', `${entrega === 'envio' ? 'Envío' : 'Retiro en el local'}: ${r.envio ? money(r.envio) : 'gratis'}`, `*Total: ${money(r.total)}*`, '',
-      `Nombre: ${fd.nombre}`, `Teléfono: ${fd.tel}`, entrega === 'envio' ? `Dirección: ${fd.dir}, ${PLATAFORMA.barrio}` : 'Paso a retirar', `Pago: ${fd.pago}`, fd.nota ? `Nota: ${fd.nota}` : ''].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
+      `Nombre: ${fd.nombre}`, `Teléfono: ${fd.tel}`, entrega === 'envio' ? `Dirección: ${fd.dir}` : 'Paso a retirar', `Pago: ${fd.pago}`, fd.nota ? `Nota: ${fd.nota}` : ''].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
     const ped = { id:r.id, comercio:c.id, fecha:new Date().toISOString(), cliente:fd.nombre, items:{ ...cart }, total:Number(r.total), canal:'wa', pago:fd.pago, entrega, estado:'pendiente', real:REAL };
     store.set('pedidos', [ped, ...store.get('pedidos', [])]);
     carts[c.id] = {}; saveCarts();

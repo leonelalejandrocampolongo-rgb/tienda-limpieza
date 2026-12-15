@@ -1,10 +1,10 @@
 // Service worker de AcáNomás: la app abre aunque no haya internet.
 // Cambiá VERSION cada vez que publiques cambios para que los clientes reciban la versión nueva.
-const VERSION = 'acanomas-v18';
+const VERSION = 'acanomas-v19';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache:'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -20,7 +20,8 @@ self.addEventListener('fetch', e => {
 
   // Páginas: primero la red (precios al día), si no hay conexión, la copia guardada.
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(res => {
+    // cache:'no-cache' evita que el navegador muestre una copia vieja de la página.
+    e.respondWith(fetch(req.url, { cache:'no-cache', credentials:'same-origin' }).then(res => {
       const copy = res.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy));
       return res;
     }).catch(() => caches.match('./index.html')));

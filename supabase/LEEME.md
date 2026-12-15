@@ -36,3 +36,11 @@ Para dar de alta un profesional: **Comercios → + Nuevo comercio**, en **Tipo**
 Cada turno pedido por la app paga el 6 % del precio del servicio (aunque después se cancele). Los que el profesional carga a mano y los servicios "a convenir" no pagan. Se suma a su factura del mes.
 
 El profesional maneja todo desde su panel: confirma, cancela y marca "vino / no vino", carga turnos que le piden por teléfono, bloquea días u horarios, y edita sus servicios (duración, precio, dónde atiende) y sus días y horarios de turnos.
+
+## Vendedores (área comercial)
+
+1. Corré `vendedores.sql` en el SQL Editor.
+2. En la app: **Administración → Vendedores → Nuevo vendedor** (nombre y código, por ejemplo `juan`).
+3. Para que entre a su panel: **Usuarios → Crear usuario** y en la columna de asignación elegí **Vendedor: Juan**.
+4. Su link es `…/tienda-limpieza/?v=juan#/comercios`. Los pedidos de alta que llegan por ese link quedan asignados a él.
+5. Las comisiones se cambian en `PLATAFORMA.vendedores` (index.html) y se ganan cuando el comercio paga.

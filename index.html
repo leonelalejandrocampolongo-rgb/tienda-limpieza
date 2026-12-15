@@ -183,7 +183,9 @@ const PLATAFORMA = {
   barrio: 'Villa Madero',
   guiaDesde: '2026-12',   // mes de la primera edición de la guía (para el N°)
   proximamente: ['San Justo', 'Ramos Mejía'],
-  comision: 0.06,   // comisión sobre ventas del plan Completo (0.06 = 6 %)
+  comision: 0.06,
+  // Comisiones de los vendedores (área comercial). Se ganan cuando el comercio paga.
+  vendedores: { alta: 10000, renovacion: { mensual: 6000, trimestral: 15000, semestral: 30000 }, ventas: 0.01 },   // comisión sobre ventas del plan Completo (0.06 = 6 %)
   precios: { banner: 40000, destacado: 15000, promoDia: 3000 },
   // Formas de pago de cada plan: precio y cada cuántos meses se cobra.
   pagos: {
@@ -221,7 +223,7 @@ const PCT = () => String(Math.round(PLATAFORMA.comision * 1000) / 10).replace('.
 const RUBROS = ['Almacén','Limpieza','Panadería','Verdulería','Ferretería','Mascotas','Belleza'];
 const H = (lv, sab, dom) => ({ lv, sab, dom }); // horarios: listas de [abre, cierra] en horas
 let COMERCIOS = [
-  { id:'limpito', pago:'promo', pagoDesde:mesRel(0), nombre:'DistRe', rubro:'Limpieza', plan:'completo', color:'#0284C7', dist:'400 m', destacado:true,
+  { id:'limpito', vendedor:'juan', altaMes:mesRel(0), pago:'promo', pagoDesde:mesRel(0), nombre:'DistRe', rubro:'Limpieza', plan:'completo', color:'#0284C7', dist:'400 m', destacado:true,
     desc:'Bidones de 5 L, sueltos y combos. Entrega el mismo día en el barrio.', whatsapp:'', direccion:'Av. Ejemplo 1234',
     horas:H([[9,19]],[[9,13]],[]), envio:{ costo:1500, gratisDesde:30000, demora:'1 a 3 h' },
     promos:[{ badge:'-20%', titulo:'Lavandina 5L a $4.700', cuando:'Hasta el domingo' }],
@@ -241,14 +243,14 @@ let COMERCIOS = [
       {id:'combo',n:'Combo Limpieza Total',s:'4 productos',c:'Combos',p:19900,f:'caja',col:'#FCD34D'},
       {id:'combo2',n:'Combo Ropa (jabón + suavizante 5L)',s:'2 bidones',c:'Combos',p:15900,f:'caja',col:'#F9A8D4'},
     ], cobrado:false },
-  { id:'espiga', pago:'trimestral', pagoDesde:mesRel(-3), nombre:'Panadería La Espiga', rubro:'Panadería', plan:'publicidad', color:'#B45309', dist:'300 m', destacado:true,
+  { id:'espiga', vendedor:'juan', altaMes:mesRel(-3), pago:'trimestral', pagoDesde:mesRel(-3), nombre:'Panadería La Espiga', rubro:'Panadería', plan:'publicidad', color:'#B45309', dist:'300 m', destacado:true,
     desc:'Pan casero, facturas y tortas por encargo desde 1998. Sándwiches de miga para cumpleaños.', whatsapp:'', direccion:'Av. Ejemplo 1500',
     horas:H([[7,13],[16,20]],[[7,20]],[[7,13]]),
     promos:[{ badge:'2x1', titulo:'2x1 en facturas', cuando:'Todos los días de 8 a 10 h' },{ badge:'-15%', titulo:'Tortas por encargo', cuando:'Con 48 h de anticipación' }],
     stats:{ vistas:2150, wa:164, llegar:131, llamadas:47 },
     anuncios:[{ titulo:'2x1 en facturas de 8 a 10 h', espacio:'banner', hasta:'14/12', vistas:1480, clics:92 },{ titulo:'Tortas por encargo -15%', espacio:'promo', dias:5, vistas:410, clics:27 }],
     banner:{ titulo:'2x1 en facturas de 8 a 10 h', sub:'Solo mostrando la app. Hasta el domingo.' }, cobrado:true },
-  { id:'rosita', pago:'semestral', pagoDesde:mesRel(-5), nombre:'Almacén Rosita', rubro:'Almacén', plan:'completo', color:'#7C3AED', dist:'200 m',
+  { id:'rosita', vendedor:'caro', altaMes:mesRel(-5), pago:'semestral', pagoDesde:mesRel(-5), nombre:'Almacén Rosita', rubro:'Almacén', plan:'completo', color:'#7C3AED', dist:'200 m',
     desc:'Almacén de barrio: lácteos, fiambres, bebidas y todo para el día.', whatsapp:'', direccion:'Calle Ejemplo 320',
     horas:H([[8,13],[17,21]],[[8,14]],[]), envio:{ costo:1000, gratisDesde:20000, demora:'30 a 60 min' },
     promos:[{ badge:'3x2', titulo:'Gaseosas 2,25 L', cuando:'Fines de semana' }],
@@ -282,7 +284,7 @@ let COMERCIOS = [
   { id:'patitas', pago:'trimestral', pagoDesde:mesRel(0), nombre:'Veterinaria Patitas', rubro:'Mascotas', plan:'publicidad', color:'#BE185D', dist:'900 m',
     desc:'Consultas, vacunas, baño y corte. Alimento balanceado a domicilio.', whatsapp:'', direccion:'Calle Ejemplo 1010',
     horas:H([[10,13],[16,20]],[[10,13]],[]), promos:[], stats:{ vistas:740, wa:39, llegar:21, llamadas:26 }, anuncios:[], cobrado:false },
-  { id:'estilo', tipo:'servicio', pago:'mensual', pagoDesde:mesRel(-2), nombre:'Peluquería Estilo', rubro:'Belleza y estética', plan:'completo', color:'#0F766E', dist:'600 m',
+  { id:'estilo', vendedor:'juan', altaMes:mesRel(-2), tipo:'servicio', pago:'mensual', pagoDesde:mesRel(-2), nombre:'Peluquería Estilo', rubro:'Belleza y estética', plan:'completo', color:'#0F766E', dist:'600 m',
     desc:'Cortes, color y peinados. Reservá tu turno online.', whatsapp:'', direccion:'Calle Ejemplo 455',
     horas:H([[10,20]],[[9,18]],[]),
     servicios:[
@@ -294,7 +296,7 @@ let COMERCIOS = [
     promos:[{ badge:'Nuevo', titulo:'Baño de crema + corte $8.000', cuando:'De lunes a miércoles' }],
     stats:{ vistas:980, wa:57, llegar:15, llamadas:12 },
     anuncios:[{ titulo:'Baño de crema + corte $8.000', espacio:'promo', dias:2, vistas:300, clics:19 }], productos:[], cobrado:true },
-  { id:'matias', tipo:'servicio', pago:'promo', pagoDesde:mesRel(0), nombre:'Electricista Matías R.', rubro:'Hogar y reparaciones', plan:'completo', color:'#CA8A04', dist:'1,2 km',
+  { id:'matias', vendedor:'caro', altaMes:mesRel(0), tipo:'servicio', pago:'promo', pagoDesde:mesRel(0), nombre:'Electricista Matías R.', rubro:'Hogar y reparaciones', plan:'completo', color:'#CA8A04', dist:'1,2 km',
     desc:'Electricista matriculado. Instalaciones, reparaciones y revisión de tableros en el barrio.', whatsapp:'', direccion:'Atiende a domicilio',
     horas:H([[8,18]],[[9,13]],[]),
     servicios:[
@@ -516,7 +518,7 @@ function fromDb(c, ps) {
   return { id:c.id, nombre:c.nombre, rubro:c.rubro, plan:c.plan, color:c.color, dist:c.dist, destacado:c.destacado, desc:c.descripcion,
     whatsapp:c.whatsapp, direccion:c.direccion, horas:c.horas || { lv:[], sab:[], dom:[] }, envio:c.envio, promos:c.promos || [], banner:c.banner,
     stats:c.stats || {}, activo:c.activo, anuncios:[], pago:c.pago || pagoDefault(c.plan), pagoDesde:c.pago_desde || null,
-    guia:c.guia || null, tipo:c.tipo || 'comercio', servicios:Array.isArray(c.servicios) ? c.servicios : [], agenda:c.agenda || {},
+    vendedor:c.vendedor_id || null, altaMes:c.alta_mes || null, guia:c.guia || null, tipo:c.tipo || 'comercio', servicios:Array.isArray(c.servicios) ? c.servicios : [], agenda:c.agenda || {},
     productos:(ps || []).map(p => ({ id:p.id, n:p.n, s:p.s, c:p.c, p:Number(p.p), f:p.f, col:p.col, min:p.min, off:p.off == null ? null : Number(p.off) })) };
 }
 async function cargarCatalogo() {
@@ -578,7 +580,8 @@ async function cargarAdmin(mes) {
   const bad = q.find(r => r.error); if (bad) throw bad.error;
   const [cs, ps, an, co, pf] = q.map(r => r.data);
   const tq = await sb.from('turnos').select('id,comercio_id,precio,estado,origen,creado').eq('origen', 'app').gte('creado', a).lt('creado', b);
-  return { comercios: cs.map(c => fromDb(c, [])), ps: ps.map(p => ({ ...p, total:Number(p.total) })), anuncios:an, cobros:co, perfiles:pf, turnos: tq.error ? [] : tq.data };
+  const vq = await sb.from('vendedores').select('id,nombre').order('nombre');
+  return { comercios: cs.map(c => fromDb(c, [])), ps: ps.map(p => ({ ...p, total:Number(p.total) })), anuncios:an, cobros:co, perfiles:pf, turnos: tq.error ? [] : tq.data, vendedores: vq.error ? [] : vq.data };
 }
 
 // ---------- Carrito (uno por comercio) ----------
@@ -734,14 +737,22 @@ function viewComercios() {
   const wa = waLink('', `Hola! Tengo un comercio y quiero sumarme a ${PLATAFORMA.nombre}.`);
   return `<div class="app">${topHeader(false)}<main>
     <section class="sec"><h1 style="font-size:26px;line-height:1.15">Sumá tu comercio a ${esc(PLATAFORMA.nombre)}</h1><p style="margin:0;color:var(--mut)">Los vecinos del barrio te encuentran, te escriben por WhatsApp y, con el plan Completo, te compran desde la app. Cada comercio hace sus entregas.</p></section>
+    ${ui.solEnviada ? `<section class="card" style="padding:18px;display:flex;flex-direction:column;gap:6px;border:2px solid var(--go);background:#ECFDF5"><h2 style="font-size:20px">¡Listo! Recibimos tu pedido</h2><p style="margin:0">Te vamos a escribir por WhatsApp para terminar el alta.</p></section>`
+    : `<form id="fsolicitud" class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px;border:2px solid var(--brand)"><h2 style="font-size:20px">Pedí el alta de tu comercio</h2><p class="note" style="margin:0">Dejanos tus datos y te escribimos por WhatsApp.${refVendedor() ? ' Te atiende el vendedor <b>' + esc(refVendedor()) + '</b>.' : ''}</p>
+      <label class="f">Nombre del comercio o servicio<input name="nombre" required maxlength="80"></label>
+      <label class="f">Rubro<select name="rubro">${[...RUBROS, ...RUBROS_SERV].map(r => `<option>${esc(r)}</option>`).join('')}<option>Otro</option></select></label>
+      <label class="f">Tu nombre<input name="contacto" maxlength="60" autocomplete="name"></label>
+      <label class="f">Tu WhatsApp<input name="whatsapp" required inputmode="tel" autocomplete="tel" placeholder="11 2345-6789"></label>
+      <label class="f">Plan que te interesa<select name="plan"><option value="">Todavía no sé</option><option value="publicidad">Publicidad</option><option value="completo">Completo (vender o tomar turnos online)</option></select></label>
+      <button class="btn" type="submit">Quiero sumarme</button></form>`}
     ${plan('Publicidad', money(G.publicidad.trimestral.precio) + '<span style="font-size:15px;font-weight:600"> por trimestre</span>', ['Ficha con WhatsApp, llamada y cómo llegar', 'Tus promos en “Promos del barrio”', 'Estadísticas: vistas y clics de vecinos'], `<a class="btn ol" href="${wa}" target="_blank" rel="noopener">Quiero este plan</a>`)}
     ${plan('Completo', money(G.completo.promo.precio) + '<span style="font-size:15px;font-weight:600"> el primer trimestre (promo) + ' + PCT() + ' de las ventas</span><span style="display:block;font-size:14px;font-weight:600;color:var(--mut);margin-top:4px">Después, renovación optativa: ' + money(G.completo.mensual.precio) + ' por mes o ' + money(G.completo.semestral.precio) + ' por semestre</span>', ['Todo lo del plan Publicidad', 'Comercios: tienda online con carrito y descuentos por cantidad', 'Servicios y profesionales: turnos online y agenda en el panel (' + PCT() + ' del precio de cada turno pedido por la app)', 'Pedidos por WhatsApp y cobro con Mercado Pago (próximamente)', 'Panel de pedidos y reporte de ventas'], `<a class="btn go" href="${wa}" target="_blank" rel="noopener">Quiero vender online</a>`, true)}
     <section class="card" style="padding:18px;display:flex;flex-direction:column;gap:8px;border-color:#99F6E4;background:#F0FDFA"><h2 style="font-size:18px">¿Das un servicio?</h2><p style="margin:0;font-size:15px">Peluquerías, salud, oficios, clases, estudios y profesionales: con el plan Completo tus clientes ven tus horarios libres y reservan turno solos. Vos confirmás, bloqueás días y cargás los turnos del teléfono desde tu panel.</p></section>
     <section class="card" style="padding:18px;display:flex;flex-direction:column;gap:8px"><h2 style="font-size:18px">Espacios publicitarios extra</h2>
       ${[['Banner del barrio (inicio)', money(P.banner) + '/mes'], ['Destacado en tu rubro', money(P.destacado) + '/mes'], ['Promo del día', money(P.promoDia) + '/día']].map(([a, b]) => `<div class="row sp" style="font-size:15px"><span>${a}</span><b>${b}</b></div>`).join('')}</section>
-    ${REAL ? `<section class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:18px">¿Ya sos comercio adherido?</h2><p class="note" style="margin:0">Entrá con tu usuario para ver tus pedidos, tus anuncios y tu factura.</p><a class="btn" style="align-self:flex-start" href="#/ingresar">Ingresar a mi panel</a></section>`
+    ${REAL ? `<section class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:18px">¿Ya sos comercio adherido?</h2><p class="note" style="margin:0">Entrá con tu usuario para ver tus pedidos, tus anuncios y tu factura. Los vendedores también entran desde acá.</p><a class="btn" style="align-self:flex-start" href="#/ingresar">Ingresar a mi panel</a></section>`
     : `<section class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:18px">Paneles (demo)</h2><p class="note" style="margin:0">Así se ven los paneles de cada comercio y de la plataforma. Los datos son de ejemplo y quedan guardados solo en este dispositivo.</p>
-      <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" href="#/panel">Panel del comercio</a><a class="btn sm ol" href="#/admin">Panel de la plataforma</a></div></section>`}
+      <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" href="#/panel">Panel del comercio</a><a class="btn sm ol" href="#/admin">Panel de la plataforma</a><a class="btn sm ol" href="#/vendedor">Panel del vendedor</a></div></section>`}
   </main>${bottomNav('mas')}</div>`;
 }
 
@@ -753,9 +764,9 @@ function panelTop(t, right) {
 const panelMsg = (t, msg, extra = '') => `<div>${panelTop(t)}<div class="pw" style="max-width:560px"><div class="card box" style="text-align:center;align-items:center"><p style="margin:0;font-size:16px">${msg}</p>${extra}</div></div></div>`;
 function viewLogin() {
   if (!REAL) return panelMsg('Ingresar', 'La app está en modo demo: los paneles se abren sin usuario.', '<div class="row" style="gap:8px"><a class="btn sm" href="#/panel">Panel del comercio</a><a class="btn sm ol" href="#/admin">Panel de la plataforma</a></div>');
-  if (sesion && perfil) return panelMsg('Ingresar', `Ya ingresaste como ${esc(sesion.user.email)}.`, `<a class="btn" href="${perfil.rol === 'admin' ? '#/admin' : '#/panel'}">Ir a mi panel</a>`);
+  if (sesion && perfil) return panelMsg('Ingresar', `Ya ingresaste como ${esc(sesion.user.email)}.`, `<a class="btn" href="${perfil.rol === 'admin' ? '#/admin' : perfil.rol === 'vendedor' ? '#/vendedor' : '#/panel'}">Ir a mi panel</a>`);
   return `<div>${panelTop('Ingresar')}<div class="pw" style="max-width:440px"><form id="flogin" class="card box">
-    <h1 style="font-size:24px">Ingresá a tu panel</h1><p class="note" style="margin:0">Para comercios adheridos y administración de ${esc(PLATAFORMA.nombre)}.</p>
+    <h1 style="font-size:24px">Ingresá a tu panel</h1><p class="note" style="margin:0">Para comercios adheridos, vendedores y administración de ${esc(PLATAFORMA.nombre)}.</p>
     <label class="f">Email<input name="email" type="email" required autocomplete="username"></label>
     <label class="f">Contraseña<input name="clave" type="password" required autocomplete="current-password" minlength="6"></label>
     <button class="btn" type="submit">Ingresar</button>
@@ -784,6 +795,7 @@ function viewPanel() {
   let m, cid;
   if (REAL) {
     const g = guard(false); if (g) return g;
+    if (perfil.rol === 'vendedor') return panelMsg('Panel del vendedor', 'Tu usuario es de vendedor.', '<a class="btn" href="#/vendedor">Ir a mi panel de vendedor</a>');
     cid = perfil.rol === 'admin' ? ui.verComo : perfil.comercio_id;
     if (perfil.rol === 'admin' && !COMERCIOS.some(x => x.id === cid)) cid = COMERCIOS[0] && COMERCIOS[0].id;
     if (!cid) return panelMsg('Panel del comercio', 'Tu usuario todavía no tiene un comercio asignado. Pedile a la administración que te lo asigne.');
@@ -900,7 +912,7 @@ const fmtH = x => Math.floor(x) + (x % 1 ? ':' + String(Math.round(x % 1 * 60)).
 const formatHoras = r => (r || []).map(([a, b]) => `${fmtH(a)} a ${fmtH(b)}`).join(', ');
 function adminTabs(on) {
   const t = (h, k, txt) => `<a href="${h}" class="chip ${on === k ? 'on' : ''}" style="display:inline-flex;align-items:center;${on === k ? 'background:var(--ink);border-color:var(--ink)' : ''}" ${on === k ? 'aria-current="page"' : ''}>${txt}</a>`;
-  return `<nav class="row" style="gap:8px;flex-wrap:wrap" aria-label="Secciones">${t('#/admin', 'res', 'Resumen')}${t('#/admin/comercios', 'com', 'Comercios')}${t('#/admin/anuncios', 'anu', 'Anuncios')}${t('#/admin/usuarios', 'usu', 'Usuarios')}</nav>`;
+  return `<nav class="row" style="gap:8px;flex-wrap:wrap" aria-label="Secciones">${t('#/admin', 'res', 'Resumen')}${t('#/admin/comercios', 'com', 'Comercios')}${t('#/admin/anuncios', 'anu', 'Anuncios')}${t('#/admin/vendedores', 'ven', 'Vendedores')}${t('#/admin/usuarios', 'usu', 'Usuarios')}</nav>`;
 }
 const demoNote = () => REAL ? '' : '<div class="demo">Demo: los cambios quedan guardados solo en este dispositivo. <button class="btn sm ol" data-a="restaurar" style="margin-left:6px">Volver a los datos de ejemplo</button></div>';
 // Datos para las pantallas de administración
@@ -909,9 +921,11 @@ function adminDatos() {
   return obtener('admin:' + ui.mes, () => cargarAdmin(ui.mes));
 }
 async function cargarComercio(id) {
+  const vq = await sb.from('vendedores').select('id,nombre,activo').order('nombre'), vendedores = vq.error ? null : vq.data;
+  if (id === 'nuevo') return { c:null, productos:[], vendedores };
   const [a, b] = await Promise.all([sb.from('comercios').select('*').eq('id', id).single(), sb.from('productos').select('*').eq('comercio_id', id).order('orden')]);
   if (a.error) throw a.error; if (b.error) throw b.error;
-  return { c: { ...fromDb(a.data, []), stats: a.data.stats }, productos: b.data.map(p => ({ ...p, p: Number(p.p), off: p.off == null ? null : Number(p.off) })) };
+  return { vendedores, c: { ...fromDb(a.data, []), stats: a.data.stats }, productos: b.data.map(p => ({ ...p, p: Number(p.p), off: p.off == null ? null : Number(p.off) })) };
 }
 
 function viewAdminComercios() {
@@ -933,9 +947,12 @@ function viewAdminComercio(id) {
   if (REAL) { const g = guard(true); if (g) return g; }
   const nuevo = id === 'nuevo';
   let c, productos;
+  let vends = REAL ? null : demoVend();
+  if (REAL) { const d = obtener('com:' + id, () => cargarComercio(id)); if (!d.v) return estadoCarga('Administración', d); vends = d.v.vendedores; if (!nuevo) { c = d.v.c; productos = d.v.productos; } }
   if (nuevo) { c = { id:'', tipo:'comercio', servicios:[], agenda:{}, nombre:'', rubro:RUBROS[0], plan:'publicidad', color:'#0F766E', dist:'', destacado:false, desc:'', whatsapp:'', direccion:'', horas:{ lv:[[9,19]], sab:[[9,13]], dom:[] }, envio:null, promos:[], banner:null, activo:true }; productos = []; }
-  else if (REAL) { const d = obtener('com:' + id, () => cargarComercio(id)); if (!d.v) return estadoCarga('Administración', d); c = d.v.c; productos = d.v.productos; }
+  else if (REAL) { /* ya cargado arriba */ }
   else { c = byId(id); if (!c) return panelMsg('Administración', 'No existe ese comercio.', '<a class="btn" href="#/admin/comercios">Volver</a>'); productos = (c.productos || []).map(p => ({ ...p, activo: p.activo !== false })); }
+  if (nuevo && ui.prefill) { c = { ...c, ...ui.prefill, altaMes: mesKey(new Date()), pagoDesde: mesKey(new Date()) }; ui.prefill = null; }
   const e = c.envio || { costo:1500, gratisDesde:30000, demora:'en el día' };
   const inp = (n, l, v, extra = '') => `<label class="f">${l}<input name="${n}" value="${esc(v ?? '')}" ${extra}></label>`;
   const promos = [...(c.promos || []), { badge:'', titulo:'', cuando:'' }];
@@ -950,6 +967,8 @@ function viewAdminComercio(id) {
         <label class="f">Plan<select name="plan"><option value="publicidad" ${c.plan === 'publicidad' ? 'selected' : ''}>Publicidad</option><option value="completo" ${c.plan === 'completo' ? 'selected' : ''}>Completo (vende online + ${PCT()}, o toma turnos)</option></select></label>
         <label class="f">Forma de pago del plan<select name="pago">${Object.entries(PLATAFORMA.pagos).map(([pl, ms]) => Object.entries(ms).map(([k, m]) => `<option value="${k}" ${(c.pago || pagoDefault(c.plan)) === k && c.plan === pl ? 'selected' : ''}>${pl === 'completo' ? 'Completo' : 'Publicidad'} · ${esc(m.txt)} · ${money(m.precio)}</option>`).join('')).join('')}</select></label>
         <label class="f">Paga desde (mes)<input name="pago_desde" type="month" value="${esc(c.pagoDesde || mesKey(new Date()))}"></label>
+        ${vends ? `<label class="f">Vendedor que lo sumó<select name="vendedor_id"><option value="">Ninguno</option>${vends.map(v => `<option value="${esc(v.id)}" ${c.vendedor === v.id ? 'selected' : ''}>${esc(v.nombre)}</option>`).join('')}</select></label>
+        <label class="f">Mes de alta (para la comisión del vendedor)<input name="alta_mes" type="month" value="${esc(c.altaMes || c.pagoDesde || mesKey(new Date()))}"></label>` : ''}
         ${inp('whatsapp', 'WhatsApp (549 + área sin 0 + número sin 15)', c.whatsapp, 'inputmode="numeric" pattern="[0-9]{10,15}" placeholder="5491123456789"')}
         ${inp('direccion', 'Dirección', c.direccion, 'maxlength="120"')}
         ${inp('dist', 'Distancia que se muestra', c.dist, 'placeholder="400 m" maxlength="20"')}
@@ -1028,7 +1047,7 @@ function viewAdminUsuarios() {
       <p class="note" style="margin:0">Pasale el email y la contraseña al comercio por WhatsApp. Puede cambiarla después con “Olvidé mi contraseña”.</p>
       <button class="btn" type="submit" style="align-self:flex-start">Crear usuario</button></form>
     <section class="card box"><h2>Usuarios creados</h2><div class="tw"><table class="t" style="min-width:600px"><thead><tr><th>Email</th><th>Rol</th><th>Comercio</th><th></th></tr></thead><tbody>
-      ${perfiles.map(u => `<tr><th>${esc(u.email)}</th><td><span class="tag ${u.rol === 'admin' ? 'bl' : 'gr'}">${u.rol === 'admin' ? 'Administración' : 'Comercio'}</span></td><td>${u.rol === 'admin' ? '—' : `<select data-a="asignar" data-v="${u.id}" aria-label="Comercio de ${esc(u.email)}" style="height:40px;border-radius:10px;border:1px solid var(--line2);padding:0 8px"><option value="">Sin asignar</option>${cs.map(c => `<option value="${c.id}" ${u.comercio_id === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>`}</td>
+      ${perfiles.map(u => `<tr><th>${esc(u.email)}</th><td><span class="tag ${u.rol === 'admin' ? 'bl' : u.rol === 'vendedor' ? 'ok' : 'gr'}">${u.rol === 'admin' ? 'Administración' : u.rol === 'vendedor' ? 'Vendedor' : 'Comercio'}</span></td><td>${u.rol === 'admin' ? '—' : `<select data-a="asignar" data-v="${u.id}" aria-label="Asignación de ${esc(u.email)}" style="height:40px;border-radius:10px;border:1px solid var(--line2);padding:0 8px"><option value="">Sin asignar</option><optgroup label="Comercios">${cs.map(c => `<option value="${c.id}" ${u.rol !== 'vendedor' && u.comercio_id === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</optgroup>${(d.v.vendedores || []).length ? `<optgroup label="Vendedores">${d.v.vendedores.map(x => `<option value="v:${esc(x.id)}" ${u.rol === 'vendedor' && u.vendedor_id === x.id ? 'selected' : ''}>Vendedor: ${esc(x.nombre)}</option>`).join('')}</optgroup>` : ''}</select>`}</td>
         <td>${u.rol === 'admin' ? '' : `<button class="btn sm ol" data-a="clave" data-v="${u.id}" data-e="${esc(u.email)}">Nueva contraseña</button>`}</td></tr>`).join('')}
     </tbody></table></div></section>
   </div></div>`;
@@ -1044,6 +1063,7 @@ async function guardarComercio(f) {
     tipo: fd.tipo === 'servicio' ? 'servicio' : 'comercio',
     envio: fd.plan === 'completo' && fd.tipo !== 'servicio' ? { costo: Number(fd.envio_costo) || 0, gratisDesde: Number(fd.envio_gratis) || 0, demora: fd.envio_demora.trim() || 'en el día' } : null,
     pago: fd.pago, pago_desde: fd.pago_desde || null };
+  if ('vendedor_id' in fd) { row.vendedor_id = fd.vendedor_id || null; row.alta_mes = fd.alta_mes || null; }
   if (!PLATAFORMA.pagos[row.plan][row.pago]) return toast('Elegí una forma de pago del plan ' + (row.plan === 'completo' ? 'Completo' : 'Publicidad'));
   let id = id0;
   if (!id) { const base = slug(row.nombre); id = base; let k = 2; while ((REAL ? (datos.v && datos.v.comercios || COMERCIOS) : COMERCIOS).some(c => c.id === id)) id = base + k++; }
@@ -1053,7 +1073,7 @@ async function guardarComercio(f) {
     cargarCatalogo();
   } else {
     const c = byId(id) || { id, servicios:[], agenda:{}, destacado:false, banner:null, stats:{ vistas:0, wa:0, llegar:0, llamadas:0 }, anuncios:[], productos:[], cobrado:false };
-    Object.assign(c, row, { desc: row.descripcion, pagoDesde: row.pago_desde }); if (!byId(id)) COMERCIOS.push(c); saveDemo();
+    Object.assign(c, row, { desc: row.descripcion, pagoDesde: row.pago_desde }); if ('vendedor_id' in row) Object.assign(c, { vendedor: row.vendedor_id, altaMes: row.alta_mes }); delete c.vendedor_id; delete c.alta_mes; if (!byId(id)) COMERCIOS.push(c); saveDemo();
   }
   toast(id0 ? 'Cambios guardados' : 'Comercio creado'); datos = { key:null };
   if (!id0) location.hash = '#/admin/comercio/' + id; else render();
@@ -1233,6 +1253,153 @@ document.addEventListener('scroll', e => {
   const el = e.target, i = Math.round(el.scrollLeft / el.clientWidth); ui.magPg = i;
   const t = $('#magn'); if (t) t.textContent = `Página ${i + 1} de ${el.children.length}`;
 }, true);
+
+// ---------- Vendedores (área comercial) ----------
+const DEMO_VEND = [{ id:'juan', nombre:'Juan Pérez', whatsapp:'', activo:true }, { id:'caro', nombre:'Carolina Díaz', whatsapp:'', activo:true }];
+const linkVendedor = id => location.origin + location.pathname + '?v=' + encodeURIComponent(id) + '#/comercios';
+const refVendedor = () => { const r = store.get('ref', null); return r && Date.now() - r.t < 60 * 864e5 ? r.v : ''; };
+// Comisión de un vendedor por un comercio en el mes mk. Se gana cuando el comercio paga (cobrado).
+function comVendedor(c, mk, ventas) {
+  const R = PLATAFORMA.vendedores, it = [], alta = c.altaMes || c.pagoDesde;
+  if (alta && alta === mk) it.push(['Alta del comercio', R.alta]);
+  else if (c.pagoDesde && cuotaPlan(c, mk) && R.renovacion[c.pago]) it.push(['Renovación ' + modo(c).txt.toLowerCase(), R.renovacion[c.pago]]);
+  if (c.plan === 'completo' && ventas > 0) it.push([`${String(R.ventas * 100).replace('.', ',')} % de ${money(ventas)} en ${esServ(c) ? 'turnos' : 'ventas'}`, Math.round(ventas * R.ventas)]);
+  return { it, total: it.reduce((a, [, v]) => a + v, 0) };
+}
+function demoVend() { return store.get('demo-vend', DEMO_VEND); }
+function demoVentas(c) { return esServ(c) ? comTurnos(turnosDe(c.id).filter(t => mesDeTurno(t) === mesKey(new Date()))).base : resumen(pedidosDe(c.id)).total; }
+function demoCobrado(id) { const cob = store.get('cobros', {}); return cob[id] ?? !!byId(id).cobrado; }
+// Filas de comisión de un vendedor: [{ c, cobrado, ventas, com }]
+function filasVendedor(vid, comercios, cobradoDe, ventasDe, mk) {
+  return comercios.filter(c => c.vendedor === vid).map(c => { const ventas = ventasDe(c), com = comVendedor(c, mk, ventas); return { c, cobrado: cobradoDe(c), ventas, com }; });
+}
+const sumaCom = (fs, soloCobrado) => fs.filter(f => !soloCobrado || f.cobrado).reduce((a, f) => a + f.com.total, 0);
+const reglasVendHtml = () => { const R = PLATAFORMA.vendedores; return `<ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:15px">
+  <li><b>${money(R.alta)}</b> por cada comercio que se da de alta</li>
+  <li><b>${money(R.renovacion.mensual)}</b> por cada mes que renueva un plan mensual</li>
+  <li><b>${money(R.renovacion.trimestral)}</b> por cada abono trimestral renovado${R.renovacion.semestral ? ` · <b>${money(R.renovacion.semestral)}</b> por cada semestral` : ''}</li>
+  <li><b>${String(R.ventas * 100).replace('.', ',')} %</b> de lo que venden online (o los turnos) los comercios con plan Completo que sumaste</li></ul>
+  <p class="note" style="margin:6px 0 0">Cada comisión se gana cuando el comercio paga.</p>`; };
+
+async function cargarVendedor(mes, vid) {
+  const [a, b, c, d] = await Promise.all([
+    sb.rpc('vendedor_mes', { p_mes: mes, p_vendedor: vid || null }),
+    sb.from('vendedores').select('*').order('nombre'),
+    sb.from('solicitudes').select('*').order('creado', { ascending:false }).limit(50),
+    sb.from('pagos_vendedor').select('*'),
+  ]);
+  const bad = [a, b, c, d].find(r => r.error); if (bad) throw bad.error;
+  return { filas: a.data, vendedores: b.data, solicitudes: c.data, pagos: d.data };
+}
+function viewVendedor() {
+  let v, filas, sols, pagos, mk = REAL ? ui.mes : mesKey(new Date()), vendedores;
+  if (REAL) {
+    const g = guard(false); if (g) return g;
+    if (perfil.rol !== 'vendedor' && perfil.rol !== 'admin') return panelMsg('Sin permiso', 'Esta sección es para los vendedores de ' + esc(PLATAFORMA.nombre) + '.', '<a class="btn" href="#/panel">Ir a mi panel</a>');
+    const vid = perfil.rol === 'admin' ? ui.verVend : perfil.vendedor_id;
+    const d = obtener('vend:' + mk + ':' + (vid || ''), () => cargarVendedor(mk, vid)); if (!d.v) return estadoCarga('Vendedor', d);
+    vendedores = d.v.vendedores; v = vendedores.find(x => x.id === (vid || perfil.vendedor_id)) || vendedores[0];
+    if (!v) return panelMsg('Vendedor', perfil.rol === 'admin' ? 'Todavía no cargaste vendedores. Crealos en Administración → Vendedores.' : 'Tu usuario todavía no tiene un vendedor asignado. Pedíselo a la administración.');
+    filas = d.v.filas.map(r => { const c = { id:r.id, nombre:r.nombre, rubro:r.rubro, tipo:r.tipo, plan:r.plan, pago:r.pago || pagoDefault(r.plan), pagoDesde:r.pago_desde, altaMes:r.alta_mes, activo:r.activo, vendedor:v.id }; const ventas = Number(esServ(c) ? r.turnos : r.ventas) || 0; return { c, cobrado:r.cobrado, ventas, com: comVendedor(c, mk, ventas) }; });
+    sols = d.v.solicitudes.filter(s => s.vendedor_id === v.id); pagos = d.v.pagos.filter(p => p.vendedor_id === v.id);
+  } else {
+    vendedores = demoVend(); v = vendedores.find(x => x.id === ui.verVend) || vendedores[0];
+    filas = filasVendedor(v.id, COMERCIOS, c => demoCobrado(c.id), demoVentas, mk);
+    sols = store.get('demo-sol', []).filter(s => s.vendedor_id === v.id); pagos = store.get('demo-pagosv', []).filter(p => p.vendedor_id === v.id);
+  }
+  const ganado = sumaCom(filas, true), pend = sumaCom(filas, false) - ganado, pago = pagos.find(p => p.mes === mk);
+  const link = linkVendedor(v.id), share = waLink('', `Hola! Soy ${v.nombre}, de ${PLATAFORMA.nombre}, la guía barrial. Sumá tu comercio acá: ${link}`);
+  const verComo = (!REAL || perfil.rol === 'admin') && vendedores.length > 1 ? `<label class="row" style="font-size:14px;color:#D6D3D1">Ver como <select data-a="vervend" aria-label="Vendedor">${vendedores.map(x => `<option value="${esc(x.id)}" ${x.id === v.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></label>` : '';
+  return `<div>${panelTop('Vendedor', selMes() + verComo)}<div class="pw">${demoNote()}
+    <div><h1 style="font-size:28px;font-weight:800">Hola, ${esc(v.nombre.split(' ')[0])}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">Tus comisiones de ${esc(mesNombre(mk))}</p></div>
+    <div class="kpis"><div class="kpi" style="background:var(--brand);color:#fff;border-radius:18px"><span style="font-size:13px;color:#CCFBF1">Ganado (comercios que ya pagaron)</span><b>${money(ganado)}</b><span style="font-size:13px;color:#CCFBF1">${pago ? 'Te lo pagamos el ' + new Date(pago.fecha).toLocaleDateString('es-AR') : 'Se paga a principios del mes siguiente'}</span></div>
+      <div class="card kpi"><span class="sub">A cobrar cuando paguen</span><b style="color:var(--ad)">${money(pend)}</b><span class="sub">${filas.filter(f => !f.cobrado && f.com.total).length} comercio(s) sin pagar</span></div>
+      <div class="card kpi"><span class="sub">Comercios que sumaste</span><b>${filas.length}</b><span class="sub">${sols.filter(s => s.estado === 'nueva').length} pedido(s) de alta nuevos</span></div></div>
+    <div class="cols">
+      <section class="card box"><h2>Tu link</h2><p class="note" style="margin:0">Mandáselo al comerciante. Si pide el alta desde tu link, queda asignado a vos automáticamente.</p>
+        <input readonly value="${esc(link)}" aria-label="Tu link" style="height:44px;border-radius:12px;border:1px solid var(--line2);padding:0 10px;font-size:14px" onclick="this.select()">
+        <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="copiarlink" data-v="${esc(link)}">Copiar link</button><a class="btn sm wa" href="${share}" target="_blank" rel="noopener">${ic('wa', 18)}Mandar por WhatsApp</a></div></section>
+      <section class="card box"><h2>Cómo cobrás</h2>${reglasVendHtml()}</section>
+    </div>
+    <section class="card box"><h2>Comisiones por comercio</h2>
+      ${filas.length ? `<div class="tw"><table class="t" style="min-width:640px"><thead><tr><th>Comercio</th><th>Plan</th><th>Detalle</th><th class="r">Comisión</th><th>Estado</th></tr></thead><tbody>
+      ${filas.map(f => `<tr><th>${esc(f.c.nombre)}<span class="sub" style="display:block;font-weight:400">${esc(f.c.rubro || '')}</span></th><td>${f.c.plan === 'completo' ? 'Completo' : 'Publicidad'}<span class="sub" style="display:block">${esc(modo(f.c).txt)}</span></td>
+        <td>${f.com.it.length ? f.com.it.map(([t, m]) => `<span style="display:block">${esc(t)}: <b>${money(m)}</b></span>`).join('') : '<span class="sub">Sin comisión este mes</span>'}</td>
+        <td class="r"><b>${money(f.com.total)}</b></td><td>${!f.com.total ? '<span class="tag gr">—</span>' : f.cobrado ? '<span class="tag ok">Ganada</span>' : '<span class="tag ad">Falta que pague</span>'}</td></tr>`).join('')}
+      <tr><th colspan="3">Total del mes</th><td class="r"><b>${money(ganado + pend)}</b></td><td></td></tr></tbody></table></div>` : '<p class="note" style="margin:0">Todavía no tenés comercios asignados. Cuando un comercio pide el alta con tu link, aparece acá.</p>'}</section>
+    <section class="card box"><h2>Pedidos de alta desde tu link</h2>
+      ${sols.length ? sols.map(s => `<div class="row sp" style="gap:10px;border-top:1px solid var(--line);padding-top:8px"><span><b>${esc(s.nombre)}</b><span class="sub" style="display:block">${esc(s.rubro || '')} · ${esc(s.plan === 'completo' ? 'Plan Completo' : s.plan === 'publicidad' ? 'Plan Publicidad' : 'Plan a definir')} · ${new Date(s.creado).toLocaleDateString('es-AR')}</span></span><span class="tag ${s.estado === 'alta' ? 'ok' : s.estado === 'descartada' ? 'gr' : 'ad'}">${s.estado === 'alta' ? 'Dado de alta' : s.estado === 'descartada' ? 'Descartado' : 'Nuevo'}</span></div>`).join('') : '<p class="note" style="margin:0">Todavía no llegaron pedidos desde tu link.</p>'}</section>
+  </div></div>`;
+}
+
+// Administración → Vendedores
+async function cargarVendAdmin() {
+  const [a, b, c] = await Promise.all([sb.from('vendedores').select('*').order('nombre'), sb.from('solicitudes').select('*').order('creado', { ascending:false }).limit(100), sb.from('pagos_vendedor').select('*')]);
+  const bad = [a, b, c].find(r => r.error); if (bad) throw bad.error;
+  return { vendedores: a.data, solicitudes: b.data, pagos: c.data };
+}
+function viewAdminVendedores() {
+  let vendedores, sols, pagos, cs, cobradoDe, ventasDe, mk = REAL ? ui.mes : mesKey(new Date());
+  if (REAL) {
+    const g = guard(true); if (g) return g;
+    const d = obtener('vadm:' + ui.mes, async () => { const a = await cargarAdmin(ui.mes); try { return { ...a, vend: await cargarVendAdmin() }; } catch (e) { return { ...a, vendErr: e.message || String(e) }; } });
+    if (!d.v) return estadoCarga('Administración', d);
+    const e = d.v.vend ? { v: d.v.vend } : { err: d.v.vendErr };
+    if (e.err) return `<div>${panelTop('Administración')}<div class="pw">${adminTabs('ven')}<div class="card box"><h2>Vendedores</h2><p style="margin:0">${/vendedores|solicitudes|pagos_vendedor|relation|schema cache/i.test(e.err) ? 'Falta correr <b>vendedores.sql</b> en Supabase (SQL Editor).' : 'No se pudieron cargar: ' + esc(e.err)}</p></div></div></div>`;
+    ({ vendedores, solicitudes: sols, pagos } = e.v); cs = d.v.comercios;
+    cobradoDe = c => !!(d.v.cobros.find(x => x.comercio_id === c.id) || {}).cobrado;
+    ventasDe = c => esServ(c) ? comTurnos((d.v.turnos || []).filter(t => t.comercio_id === c.id)).base : resumen(d.v.ps.filter(p => p.comercio_id === c.id)).total;
+  } else {
+    vendedores = demoVend(); sols = store.get('demo-sol', []); pagos = store.get('demo-pagosv', []); cs = COMERCIOS; cobradoDe = c => demoCobrado(c.id); ventasDe = demoVentas;
+  }
+  const filas = vendedores.map(v => { const fs = filasVendedor(v.id, cs, cobradoDe, ventasDe, mk); return { v, fs, ganado: sumaCom(fs, true), total: sumaCom(fs, false), pago: pagos.find(p => p.vendedor_id === v.id && p.mes === mk) }; });
+  const nuevas = sols.filter(s => s.estado === 'nueva');
+  return `<div>${panelTop('Administración', selMes())}<div class="pw">${demoNote()}${adminTabs('ven')}
+    <div><h1 style="font-size:26px;font-weight:800">Vendedores</h1><p class="sub" style="margin:4px 0 0;font-size:15px">Comisiones de ${esc(mesNombre(mk))} · a pagar ${money(filas.reduce((a, f) => a + f.ganado, 0))}</p></div>
+    ${nuevas.length ? `<section class="card box" style="border-color:#FDBA74"><h2>Pedidos de alta nuevos (${nuevas.length})</h2>
+      ${nuevas.map(s => { const vv = vendedores.find(x => x.id === s.vendedor_id); return `<div class="row sp" style="gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px"><span><b>${esc(s.nombre)}</b><span class="sub" style="display:block">${esc(s.rubro || '')} · ${esc(s.contacto || '')} · WhatsApp ${esc(telFmt(s.whatsapp))} · ${esc(s.plan || 'plan a definir')}</span><span class="sub" style="display:block">${vv ? 'Vendedor: <b>' + esc(vv.nombre) + '</b>' : 'Sin vendedor'} · ${new Date(s.creado).toLocaleDateString('es-AR')}</span></span>
+        <span class="row" style="gap:6px"><a class="btn sm wa" href="${waLink('549' + String(s.whatsapp).replace(/^549?/, ''), `Hola ${s.contacto || ''}! Te escribo de ${PLATAFORMA.nombre} por el alta de ${s.nombre}.`)}" target="_blank" rel="noopener">${ic('wa', 16)}Escribirle</a><button class="btn sm" data-a="solalta" data-v="${s.id}">Crear comercio</button><button class="btn sm ol" data-a="soldesc" data-v="${s.id}">Descartar</button></span></div>`; }).join('')}</section>` : ''}
+    <section class="card box"><h2>Comisiones del mes</h2>${filas.length ? `<div class="tw"><table class="t" style="min-width:720px"><thead><tr><th>Vendedor</th><th>Comercios</th><th class="r">Ganado</th><th class="r">Falta que paguen</th><th>Pago al vendedor</th><th></th></tr></thead><tbody>
+      ${filas.map(f => `<tr><th>${esc(f.v.nombre)}${f.v.activo === false ? ' <span class="tag gr">Inactivo</span>' : ''}<span class="sub" style="display:block;font-weight:400">Código: ${esc(f.v.id)}</span></th><td>${f.fs.length}</td><td class="r"><b>${money(f.ganado)}</b></td><td class="r">${money(f.total - f.ganado)}</td>
+        <td>${f.pago ? `<span class="tag ok">Pagado ${money(f.pago.monto)}</span>` : f.ganado ? `<button class="btn sm" data-a="pagarvend" data-v="${esc(f.v.id)}" data-m="${f.ganado}">Marcar pagado ${money(f.ganado)}</button>` : '<span class="sub">—</span>'}</td>
+        <td style="white-space:nowrap"><button class="btn sm ol" data-a="verpanelv" data-v="${esc(f.v.id)}">Ver su panel</button> <button class="btn sm ol" data-a="copiarlink" data-v="${esc(linkVendedor(f.v.id))}">Copiar link</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="note" style="margin:0">Todavía no cargaste vendedores.</p>'}</section>
+    <div class="cols">
+      <form id="fvendedor" class="card box"><h2>Nuevo vendedor</h2>
+        <label class="f">Nombre y apellido<input name="nombre" required maxlength="60"></label>
+        <label class="f">Código para su link (minúsculas, sin espacios)<input name="codigo" required pattern="[a-z0-9]{2,20}" maxlength="20" placeholder="juan"></label>
+        <label class="f">WhatsApp (opcional)<input name="whatsapp" inputmode="numeric" placeholder="5491123456789"></label>
+        <p class="note" style="margin:0">${REAL ? 'Para que entre a su panel, creale un usuario en <b>Usuarios</b> y elegí “Vendedor: …” en la columna de asignación.' : 'En la app real le creás un usuario para que vea su panel.'}</p>
+        <button class="btn" type="submit" style="align-self:flex-start">Agregar vendedor</button></form>
+      <section class="card box"><h2>Reglas de comisión</h2>${reglasVendHtml()}<p class="note" style="margin:0">Se cambian en <code>PLATAFORMA.vendedores</code>, al principio de index.html.</p></section>
+    </div>
+    ${sols.filter(s => s.estado !== 'nueva').length ? `<section class="card box"><h2>Pedidos de alta anteriores</h2>${sols.filter(s => s.estado !== 'nueva').slice(0, 20).map(s => `<div class="row sp" style="border-top:1px solid var(--line);padding-top:8px"><span>${esc(s.nombre)} <span class="sub">· ${esc((vendedores.find(x => x.id === s.vendedor_id) || {}).nombre || 'sin vendedor')}</span></span><span class="tag ${s.estado === 'alta' ? 'ok' : 'gr'}">${s.estado === 'alta' ? 'Dado de alta' : 'Descartado'}</span></div>`).join('')}</section>` : ''}
+  </div></div>`;
+}
+async function guardarVendedor(f) {
+  const fd = Object.fromEntries(new FormData(f)), v = { id: fd.codigo.trim().toLowerCase(), nombre: fd.nombre.trim(), whatsapp: fd.whatsapp.replace(/\D/g, ''), activo:true };
+  if (!/^[a-z0-9]{2,20}$/.test(v.id)) return toast('El código va en minúsculas, sin espacios ni acentos (ej.: juan)');
+  if (REAL) { const { error } = await sb.from('vendedores').insert(v); if (error) return toast(/duplicate|unique/i.test(error.message) ? 'Ya existe un vendedor con ese código' : 'No se pudo guardar: ' + error.message); recargar(); }
+  else { const l = demoVend(); if (l.some(x => x.id === v.id)) return toast('Ya existe un vendedor con ese código'); store.set('demo-vend', [...l, v]); render(); }
+  toast('Vendedor agregado'); f.reset();
+}
+async function enviarSolicitud(f) {
+  const fd = Object.fromEntries(new FormData(f)), btn = f.querySelector('[type=submit]'), ref = refVendedor();
+  if (String(fd.whatsapp).replace(/\D/g, '').length < 8) return toast('Escribí un WhatsApp válido');
+  btn.disabled = true; btn.textContent = 'Enviando…';
+  if (REAL) {
+    const { error } = await sb.rpc('solicitar_alta', { p_nombre: fd.nombre, p_rubro: fd.rubro, p_contacto: fd.contacto, p_whatsapp: fd.whatsapp, p_plan: fd.plan, p_vendedor: ref || null });
+    btn.disabled = false; btn.textContent = 'Quiero sumarme';
+    if (error) return toast(error.message);
+  } else {
+    store.set('demo-sol', [{ id: Date.now(), nombre: fd.nombre.trim(), rubro: fd.rubro, contacto: fd.contacto.trim(), whatsapp: fd.whatsapp.replace(/\D/g, ''), plan: fd.plan, vendedor_id: demoVend().some(v => v.id === ref) ? ref : null, estado:'nueva', creado: new Date().toISOString() }, ...store.get('demo-sol', [])]);
+  }
+  ui.solEnviada = true; render();
+}
+async function estadoSolicitud(id, estado) {
+  if (REAL) { const { error } = await sb.from('solicitudes').update({ estado }).eq('id', id); if (error) { toast('No se pudo guardar: ' + error.message); return false; } datos = { key:null }; }
+  else store.set('demo-sol', store.get('demo-sol', []).map(s => String(s.id) === String(id) ? { ...s, estado } : s));
+  return true;
+}
 
 function viewServicios() {
   const q = ui.q.trim().toLowerCase(), all = COMERCIOS.filter(c => c.activo !== false && esServ(c));
@@ -1603,10 +1770,11 @@ function render(keepSheet) {
   else if (r === 'pedidos') html = viewPedidos();
   else if (r === 'comercios') html = viewComercios();
   else if (r === 'panel') html = viewPanel();
-  else if (r === 'admin') { const sub = h.split('/'); html = id === 'comercios' ? viewAdminComercios() : id === 'comercio' ? viewAdminComercio(sub[2] || 'nuevo') : id === 'anuncios' ? viewAdminAnuncios() : id === 'usuarios' ? viewAdminUsuarios() : viewAdmin(); }
+  else if (r === 'admin') { const sub = h.split('/'); html = id === 'comercios' ? viewAdminComercios() : id === 'comercio' ? viewAdminComercio(sub[2] || 'nuevo') : id === 'anuncios' ? viewAdminAnuncios() : id === 'usuarios' ? viewAdminUsuarios() : id === 'vendedores' ? viewAdminVendedores() : viewAdmin(); }
   else if (r === 'ingresar') html = viewLogin();
   else if (r === 'clave') html = viewClave();
   else if (r === 'buscar') html = viewHome();
+  else if (r === 'vendedor') html = viewVendedor();
   else html = viewGuia();   // el inicio de la app es la Guía del barrio
   const qFocus = document.activeElement && document.activeElement.id === 'q', pos = qFocus ? document.activeElement.selectionStart : 0;
   root.innerHTML = html;
@@ -1625,6 +1793,7 @@ document.addEventListener('change', async e => {
   if (a === 'mes') { ui.mes = e.target.value; render(); }
   if (a === 'tserv' && sheetTurno) { Object.assign(sheetTurno, { sid: e.target.value, inicio:null }); renderTurno(); }
   if (e.target.name === 'pago') ui.pago = e.target.value;
+  if (a === 'vervend') { ui.verVend = e.target.value; render(); return; }
   if (a === 'guiatam') return guardarGuia(v, { tam: e.target.value });
   if (a === 'guiaimg') return subirAviso(v, e.target.files[0]);
   if (!REAL) return;
@@ -1634,7 +1803,8 @@ document.addEventListener('change', async e => {
     toast(error ? 'No se pudo guardar: ' + error.message : 'Guardado'); recargar(); cargarCatalogo();
   }
   if (a === 'asignar') {
-    const { error } = await sb.from('perfiles').update({ comercio_id: e.target.value || null }).eq('id', v);
+    const val = e.target.value, cambio = val.startsWith('v:') ? { rol:'vendedor', vendedor_id: val.slice(2), comercio_id: null } : { rol:'comercio', comercio_id: val || null, ...(d0 => d0 ? { vendedor_id: null } : {})((datos.v && datos.v.vendedores || []).length) };
+    const { error } = await sb.from('perfiles').update(cambio).eq('id', v);
     toast(error ? 'No se pudo guardar: ' + error.message : 'Usuario actualizado'); recargar();
   }
 });
@@ -1643,6 +1813,8 @@ document.addEventListener('submit', async e => {
   const f = e.target, fd = Object.fromEntries(new FormData(f)), btn = f.querySelector('[type=submit]');
   if (f.id === 'fpedido') return enviarPedido(f);
   if (f.id === 'fturno') return reservarTurno(f);
+  if (f.id === 'fsolicitud') return enviarSolicitud(f);
+  if (f.id === 'fvendedor') return guardarVendedor(f);
   if (['fturnoman', 'fbloqueo', 'fservicios', 'fagenda'].includes(f.id)) {
     btn.disabled = true;
     await ({ fturnoman: guardarTurnoMan, fbloqueo: guardarBloqueo, fservicios: guardarServicios, fagenda: guardarHorarios })[f.id](f);
@@ -1663,7 +1835,7 @@ document.addEventListener('submit', async e => {
     const { error } = await sb.auth.signInWithPassword({ email: fd.email.trim(), password: fd.clave });
     if (error) { btn.disabled = false; btn.textContent = 'Ingresar'; toast(/invalid/i.test(error.message) ? 'Email o contraseña incorrectos' : error.message); return; }
     sesion = (await sb.auth.getSession()).data.session; await cargarPerfil(); datos = { key:null };
-    location.hash = perfil && perfil.rol === 'admin' ? '#/admin' : '#/panel'; render();
+    location.hash = perfil && perfil.rol === 'admin' ? '#/admin' : perfil && perfil.rol === 'vendedor' ? '#/vendedor' : '#/panel'; render();
   }
   if (f.id === 'fclave') {
     btn.disabled = true;
@@ -1682,6 +1854,22 @@ document.addEventListener('click', async e => {
     case 'treservar': { e.preventDefault(); const cc = byId(v); if (!cc) break; const sv = (cc.servicios || []).find(x => x.activo !== false); addEventListener('hashchange', () => openTurno(cc, sv && sv.id), { once:true }); location.hash = '#/c/' + v; break; }
     case 'magp': magIr(-1); break;
     case 'magn': magIr(1); break;
+    case 'copiarlink': try { await navigator.clipboard.writeText(v); toast('Link copiado'); } catch (err) { prompt('Copiá el link:', v); } break;
+    case 'verpanelv': ui.verVend = v; go('#/vendedor'); break;
+    case 'soldesc': if (await estadoSolicitud(v, 'descartada')) { toast('Pedido descartado'); render(); } break;
+    case 'solalta': {
+      const lista = REAL ? ((datos.v && datos.v.vend && datos.v.vend.solicitudes) || []) : store.get('demo-sol', []), sl = lista.find(x => String(x.id) === String(v)); if (!sl) break;
+      if (!(await estadoSolicitud(v, 'alta'))) break;
+      ui.prefill = { nombre: sl.nombre, rubro: sl.rubro, whatsapp: '549' + String(sl.whatsapp).replace(/^549?/, ''), vendedor: sl.vendedor_id, tipo: RUBROS_SERV.includes(sl.rubro) ? 'servicio' : 'comercio', plan: sl.plan === 'completo' ? 'completo' : 'publicidad' };
+      go('#/admin/comercio/nuevo'); break;
+    }
+    case 'pagarvend': {
+      const monto = Number(el.dataset.m) || 0, mes = REAL ? ui.mes : mesKey(new Date());
+      if (!confirm(`¿Marcar como pagados ${money(monto)} de comisiones de ${mesNombre(mes)}?`)) break;
+      if (REAL) { const { error } = await sb.from('pagos_vendedor').upsert({ vendedor_id: v, mes, monto, fecha: new Date().toISOString() }); if (error) { toast('No se pudo guardar: ' + error.message); break; } recargar(); }
+      else { store.set('demo-pagosv', [...store.get('demo-pagosv', []).filter(p => !(p.vendedor_id === v && p.mes === mes)), { vendedor_id: v, mes, monto, fecha: new Date().toISOString() }]); render(); }
+      toast('Pago registrado'); break;
+    }
     case 'atras': if (history.length > 1) history.back(); else go('#/buscar'); break;
     case 'guiaquitar': if (confirm('¿Quitar la imagen del aviso? La guía va a mostrar el aviso armado con sus datos.')) await guardarGuia(v, { img: null }); break;
     case 'rubroS': ui.rubroS = v; render(); break;
@@ -1812,6 +2000,8 @@ document.addEventListener('visibilitychange', () => {
   ocultaDesde = 0;
 });
 async function iniciar() {
+  // Link de vendedor (…/?v=codigo): se recuerda para asignarle el pedido de alta.
+  try { const pv = new URLSearchParams(location.search).get('v'); if (pv && /^[a-z0-9]{2,20}$/i.test(pv)) store.set('ref', { v: pv.toLowerCase(), t: Date.now() }); } catch (e) {}
   // Al abrir la app se muestra primero la Guía del barrio (una vez por apertura).
   if (!REAL) { const d = store.get('demo-db', null); if (Array.isArray(d) && d.length) COMERCIOS = d.map(c => { const o = DEMO_INICIAL.find(x => x.id === c.id); return c.pago ? c : { ...c, pago: o ? o.pago : pagoDefault(c.plan), pagoDesde: o ? o.pagoDesde : mesKey(new Date()) }; }); cargando = false; render(); return; }
   const cache = store.get('catalogo', null); COMERCIOS = Array.isArray(cache) ? cache : [];

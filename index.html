@@ -180,6 +180,8 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 // =====================================================================
 const PLATAFORMA = {
   nombre: 'AcáNomás',
+  // WhatsApp de AcáNomás: acá llegan los negocios interesados en sumarse (549 + área sin 0 + número sin 15).
+  whatsapp: '',
   barrio: 'Villa Madero',
   guiaDesde: '2026-12',   // mes de la primera edición de la guía (para el N°)
   proximamente: ['San Justo', 'Ramos Mejía'],
@@ -746,10 +748,12 @@ function viewPedidos() {
 function viewComercios() {
   const G = PLATAFORMA.pagos, P = PLATAFORMA.precios;
   const plan = (t, price, items, cta, hl) => `<div class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px;${hl ? 'border:2px solid var(--go)' : ''}"><div class="row sp"><h2 style="font-size:20px">${t}</h2>${hl ? '<span class="tag ok">Vende online</span>' : ''}</div><b style="font-size:24px">${price}</b><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:15px">${items.map(i => `<li>${i}</li>`).join('')}</ul>${cta}</div>`;
-  const wa = waLink('', `Hola! Tengo un comercio y quiero sumarme a ${PLATAFORMA.nombre}.`);
+  const wa = waLink(PLATAFORMA.whatsapp, `Hola! Tengo un negocio y quiero sumarme a ${PLATAFORMA.nombre}.`);
+  const sd = ui.solData, waSol = sd ? waLink(PLATAFORMA.whatsapp, `Hola! Quiero sumar mi negocio a ${PLATAFORMA.nombre}.\n\nNegocio: ${sd.nombre}\nTipo: ${sd.tipo === 'servicio' ? 'Servicio' : 'Comercio'}\nRubro: ${sd.rubro}\nPlan: ${sd.plan === 'completo' ? 'Completo' : sd.plan === 'publicidad' ? 'Publicidad' : 'Todavía no sé'}${sd.contacto ? '\nMi nombre: ' + sd.contacto : ''}${refVendedor() ? '\nVendedor: ' + refVendedor() : ''}`) : wa;
   return `<div class="app">${topHeader(false)}<main>
-    <section class="sec"><h1 style="font-size:26px;line-height:1.15">Sumá tu comercio a ${esc(PLATAFORMA.nombre)}</h1><p style="margin:0;color:var(--mut)">Los vecinos del barrio te encuentran, te escriben por WhatsApp y, con el plan Completo, te compran desde la app. Cada comercio hace sus entregas.</p></section>
-    ${ui.solEnviada ? `<section class="card" style="padding:18px;display:flex;flex-direction:column;gap:6px;border:2px solid var(--go);background:#ECFDF5"><h2 style="font-size:20px">¡Listo! Recibimos tu pedido</h2><p style="margin:0">Te vamos a escribir por WhatsApp para terminar el alta.</p></section>`
+    <section class="sec"><h1 style="font-size:26px;line-height:1.15">Sumá tu comercio a ${esc(PLATAFORMA.nombre)}</h1><p style="margin:0;color:var(--mut)">Los vecinos del barrio te encuentran, te escriben por WhatsApp y, con el plan Completo, te compran desde la app. Cada comercio hace sus entregas.</p>
+      <a class="btn wa" style="align-self:flex-start" href="${wa}" target="_blank" rel="noopener">${ic('wa', 20)} Escribinos por WhatsApp</a></section>
+    ${ui.solEnviada ? `<section class="card" style="padding:18px;display:flex;flex-direction:column;gap:6px;border:2px solid var(--go);background:#ECFDF5"><h2 style="font-size:20px">¡Listo! Recibimos tu pedido</h2><p style="margin:0">Te vamos a escribir por WhatsApp para terminar el alta. Si querés que te respondamos antes, mandanos tus datos ahora:</p><a class="btn wa" style="align-self:flex-start" href="${waSol}" target="_blank" rel="noopener">${ic('wa', 20)} Enviar mis datos por WhatsApp</a></section>`
     : `<form id="fsolicitud" class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px;border:2px solid var(--brand)"><h2 style="font-size:20px">Pedí el alta de tu comercio</h2><p class="note" style="margin:0">Dejanos tus datos y te escribimos por WhatsApp.${refVendedor() ? ' Te atiende el vendedor <b>' + esc(refVendedor()) + '</b>.' : ''}</p>
       <label class="f">Nombre del negocio<input name="nombre" required maxlength="80"></label>
       <label class="f">Tipo de negocio<select name="tipo" data-a="soltipo"><option value="comercio">Comercio (vende productos)</option><option value="servicio">Servicio (atiende con turnos o a domicilio)</option></select></label>
@@ -1409,7 +1413,7 @@ async function enviarSolicitud(f) {
   } else {
     store.set('demo-sol', [{ id: Date.now(), nombre: fd.nombre.trim(), tipo: fd.tipo, rubro: fd.rubro, contacto: fd.contacto.trim(), whatsapp: fd.whatsapp.replace(/\D/g, ''), plan: fd.plan, vendedor_id: demoVend().some(v => v.id === ref) ? ref : null, estado:'nueva', creado: new Date().toISOString() }, ...store.get('demo-sol', [])]);
   }
-  ui.solEnviada = true; render();
+  ui.solData = fd; ui.solEnviada = true; render();
 }
 async function estadoSolicitud(id, estado) {
   if (REAL) { const { error } = await sb.from('solicitudes').update({ estado }).eq('id', id); if (error) { toast('No se pudo guardar: ' + error.message); return false; } datos = { key:null }; }

@@ -201,7 +201,7 @@ end $$;
 alter table public.comercios      enable row level security;
 alter table public.productos      enable row level security;
 alter table public.anuncios       enable row level security;
--- Forma de pago del plan: 'promo' / 'mensual' / 'semestral' (Completo) o 'trimestral' (Publicidad), y desde qué mes ('AAAA-MM').
+-- Forma de pago del plan: 'promo' / 'mensual' / 'trimestral' (Completo) o 'mensual' (Publicidad), y desde qué mes ('AAAA-MM').
 alter table public.comercios add column if not exists pago text;
 alter table public.comercios add column if not exists pago_desde text;
 -- Número de pedido con el prefijo de la app (también actualiza bases creadas antes del cambio de nombre).

@@ -1055,13 +1055,13 @@ function viewAdminUsuarios() {
   const { comercios: cs, perfiles } = d.v;
   return `<div>${panelTop('Administración')}<div class="pw">${adminTabs('usu')}
     <h1 style="font-size:26px;font-weight:800">Usuarios</h1>
-    <form id="fusuario" class="card box"><h2>Crear usuario para un comercio</h2>
+    <form id="fusuario" class="card box"><h2>Crear usuario para un comercio o un vendedor</h2>
       <div class="grid" style="gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
         <label class="f">Email<input name="email" type="email" required autocomplete="off"></label>
         <label class="f">Contraseña inicial<input name="clave" type="text" required minlength="8" autocomplete="off" placeholder="Mínimo 8 caracteres"></label>
-        <label class="f">Comercio<select name="comercio_id"><option value="">Sin asignar</option>${cs.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('')}</select></label>
+        <label class="f">Es para<select name="comercio_id"><option value="">Sin asignar</option><optgroup label="Comercios">${cs.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('')}</optgroup>${(d.v.vendedores || []).length ? `<optgroup label="Vendedores">${d.v.vendedores.map(x => `<option value="v:${esc(x.id)}">Vendedor: ${esc(x.nombre)}</option>`).join('')}</optgroup>` : ''}</select></label>
       </div>
-      <p class="note" style="margin:0">Pasale el email y la contraseña al comercio por WhatsApp. Puede cambiarla después con “Olvidé mi contraseña”.</p>
+      <p class="note" style="margin:0">Anotá la contraseña antes de crear el usuario: por seguridad, después no se puede ver. Pasale el email y la contraseña por WhatsApp. Si se la olvida, tocá “Nueva contraseña” en la lista de abajo.${(d.v.vendedores || []).length ? '' : ' Para crear el usuario de un vendedor, primero cargalo en la pestaña <a href="#/admin/vendedores" style="font-weight:700">Vendedores</a>.'}</p>
       <button class="btn" type="submit" style="align-self:flex-start">Crear usuario</button></form>
     <section class="card box"><h2>Usuarios creados</h2><div class="tw"><table class="t" style="min-width:600px"><thead><tr><th>Email</th><th>Rol</th><th>Comercio</th><th></th></tr></thead><tbody>
       ${perfiles.map(u => `<tr><th>${esc(u.email)}</th><td><span class="tag ${u.rol === 'admin' ? 'bl' : u.rol === 'vendedor' ? 'ok' : 'gr'}">${u.rol === 'admin' ? 'Administración' : u.rol === 'vendedor' ? 'Vendedor' : 'Comercio'}</span></td><td>${u.rol === 'admin' ? '—' : `<select data-a="asignar" data-v="${u.id}" aria-label="Asignación de ${esc(u.email)}" style="height:40px;border-radius:10px;border:1px solid var(--line2);padding:0 8px"><option value="">Sin asignar</option><optgroup label="Comercios">${cs.map(c => `<option value="${c.id}" ${u.rol !== 'vendedor' && u.comercio_id === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</optgroup>${(d.v.vendedores || []).length ? `<optgroup label="Vendedores">${d.v.vendedores.map(x => `<option value="v:${esc(x.id)}" ${u.rol === 'vendedor' && u.vendedor_id === x.id ? 'selected' : ''}>Vendedor: ${esc(x.nombre)}</option>`).join('')}</optgroup>` : ''}</select>`}</td>
@@ -1846,9 +1846,15 @@ document.addEventListener('submit', async e => {
   if (f.id === 'fanuncio') { btn.disabled = true; await guardarAnuncio(f); btn.disabled = false; return; }
   if (f.id === 'fusuario') {
     btn.disabled = true; btn.textContent = 'Creando…';
-    const { data, error } = await sb.functions.invoke(SUPABASE.funcion, { body: { accion: 'crear', email: fd.email.trim(), password: fd.clave, comercio_id: fd.comercio_id || null } });
+    const vend = String(fd.comercio_id || '').startsWith('v:') ? fd.comercio_id.slice(2) : null;
+    const { data, error } = await sb.functions.invoke(SUPABASE.funcion, { body: { accion: 'crear', email: fd.email.trim(), password: fd.clave, comercio_id: vend ? null : (fd.comercio_id || null) } });
     btn.disabled = false; btn.textContent = 'Crear usuario';
     if (error) return toast('No se pudo crear: ' + await fnError(error));
+    if (vend) {   // usuario de vendedor: se crea como comercio y se pasa a vendedor
+      const q = data && data.id ? sb.from('perfiles').update({ rol:'vendedor', vendedor_id: vend, comercio_id: null }).eq('id', data.id) : sb.from('perfiles').update({ rol:'vendedor', vendedor_id: vend, comercio_id: null }).eq('email', fd.email.trim());
+      const { error: e2 } = await q;
+      if (e2) { toast('Usuario creado, pero no se pudo asignar al vendedor: ' + e2.message); recargar(); return; }
+    }
     toast('Usuario creado: ' + fd.email.trim()); f.reset(); recargar(); return;
   }
   if (f.id === 'flogin') {

@@ -503,8 +503,10 @@ function pedidosDe(cid) {
     .sort((a, b) => b.fecha.localeCompare(a.fecha));
 }
 const sumT = a => a.reduce((s, p) => s + Number(p.total), 0);
+// Pagan comisión los pedidos confirmados por el comercio (en camino o entregados). Pendientes y cancelados no pagan.
+const pagaCom = p => p.estado === 'en camino' || p.estado === 'entregado';
 function resumen(ps) {
-  const ent = ps.filter(p => p.estado === 'entregado'), k = PLATAFORMA.comision;
+  const ent = ps.filter(pagaCom), k = PLATAFORMA.comision;
   const mp = sumT(ent.filter(p => p.canal === 'mp')), wa = sumT(ent.filter(p => p.canal === 'wa'));
   return { ps, ent, mp, wa, total: mp + wa, comMp: mp * k, comWa: wa * k, com: (mp + wa) * k, cancel: ps.filter(p => p.estado === 'cancelado').length };
 }
@@ -829,14 +831,14 @@ function viewPanel() {
     ${REAL ? '' : '<div class="demo">Demo: datos de ejemplo. Los pedidos que hagas desde este celular aparecen acá; todavía no se comparten entre dispositivos.</div>'}
     <div class="row sp" style="flex-wrap:wrap;gap:12px;align-items:flex-end"><div><h1 style="font-size:28px;font-weight:800">Hola, ${esc(c.nombre)}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">Guía barrial · ${esc(nombreMes)}</p></div>
       <div class="card row" style="padding:10px 14px;gap:10px"><span class="sub">Tu plan</span><span class="tag ${comp ? 'ok' : 'ad'}" style="font-size:14px">${comp ? 'Completo' : 'Publicidad'}</span><b style="font-size:14px">${esc(modo(c).txt)} · ${money(modo(c).precio)}${comp ? ' + ' + PCT() + ' de los pedidos confirmados' : ''}</b></div></div>
-    <div class="kpis">${k('Vistas de tu ficha', Number(m.stats.vistas || 0).toLocaleString('es-AR'))}${k('Clics a WhatsApp', m.stats.wa || 0)}${k('Cómo llegar', m.stats.llegar || 0)}${comp ? k('Pedidos del mes', v.ps.length, v.ent.length + ' entregados') : k('Llamadas', m.stats.llamadas || 0)}</div>
+    <div class="kpis">${k('Vistas de tu ficha', Number(m.stats.vistas || 0).toLocaleString('es-AR'))}${k('Clics a WhatsApp', m.stats.wa || 0)}${k('Cómo llegar', m.stats.llegar || 0)}${comp ? k('Pedidos del mes', v.ps.length, v.ent.length + ' confirmados') : k('Llamadas', m.stats.llamadas || 0)}</div>
     ${comp ? `<section class="card box"><div class="row sp" style="flex-wrap:wrap"><h2>Pedidos del mes</h2><span class="sub">${v.ps.length} pedidos · ${v.cancel} cancelado${v.cancel === 1 ? '' : 's'} (no pagan comisión)</span></div>
       ${v.ps.length ? `<div class="tw"><table class="t" style="min-width:820px"><thead><tr><th>Pedido</th><th>Fecha</th><th>Cliente</th><th>Cobro</th><th class="r">Total</th><th class="r">Comisión ${PCT()}</th><th>Estado</th><th></th></tr></thead><tbody>
-      ${v.ps.map(p => `<tr><th style="font-weight:700">#${esc(p.id)}${detalle(p)}</th><td>${new Date(p.fecha).toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit' })}</td><td>${cliente(p)}</td><td>${p.canal === 'mp' ? 'Mercado Pago' : 'WhatsApp' + (p.pago ? '<div class="sub">' + esc(p.pago) + '</div>' : '')}</td><td class="r">${money(p.total)}</td><td class="r">${p.estado === 'entregado' ? money(p.total * PLATAFORMA.comision) : '$0'}</td>
+      ${v.ps.map(p => `<tr><th style="font-weight:700">#${esc(p.id)}${detalle(p)}</th><td>${new Date(p.fecha).toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit' })}</td><td>${cliente(p)}</td><td>${p.canal === 'mp' ? 'Mercado Pago' : 'WhatsApp' + (p.pago ? '<div class="sub">' + esc(p.pago) + '</div>' : '')}</td><td class="r">${money(p.total)}</td><td class="r">${pagaCom(p) ? money(p.total * PLATAFORMA.comision) : '$0'}</td>
         <td><span class="tag ${p.estado === 'entregado' ? 'ok' : p.estado === 'cancelado' ? 'red' : 'ad'}">${esc(p.estado[0].toUpperCase() + p.estado.slice(1))}</span></td>
         <td style="white-space:nowrap">${next[p.estado] ? `<button class="btn sm ol" data-a="estado" data-v="${esc(p.id)}" data-e="${next[p.estado]}">Marcar ${next[p.estado]}</button> <button class="btn sm ol" style="color:#991B1B" data-a="estado" data-v="${esc(p.id)}" data-e="cancelado" aria-label="Cancelar pedido ${esc(p.id)}">Cancelar</button>` : ''}</td></tr>`).join('')}
       </tbody></table></div><p class="note" style="margin:0">Un pedido entregado o cancelado ya no se puede cambiar desde acá; cada cambio queda registrado.</p>` : '<p class="note" style="margin:0">Todavía no hay pedidos este mes.</p>'}</section>
-      <section class="card box"><h2>Ventas por la app y comisión ${PCT()}</h2><div class="tw"><table class="t" style="min-width:520px;font-size:15px"><thead><tr><th>Forma de cobro</th><th class="r">Ventas entregadas</th><th class="r">Comisión ${PCT()}</th><th>Cómo se paga</th></tr></thead><tbody>
+      <section class="card box"><h2>Ventas por la app y comisión ${PCT()}</h2><div class="tw"><table class="t" style="min-width:520px;font-size:15px"><thead><tr><th>Forma de cobro</th><th class="r">Pedidos confirmados</th><th class="r">Comisión ${PCT()}</th><th>Cómo se paga</th></tr></thead><tbody>
         <tr><th>Mercado Pago (online)</th><td class="r">${money(v.mp)}</td><td class="r">${money(v.comMp)}</td><td style="color:var(--go2);font-weight:600">Retenida en cada cobro</td></tr>
         <tr><th>WhatsApp (efectivo / transf.)</th><td class="r">${money(v.wa)}</td><td class="r">${money(v.comWa)}</td><td style="color:var(--ad);font-weight:600">En la factura del mes</td></tr></tbody>
         <tfoot><tr><th>Total</th><td class="r">${money(v.total)}</td><td class="r">${money(v.com)}</td><td></td></tr></tfoot></table></div>
@@ -1965,7 +1967,7 @@ document.addEventListener('click', async e => {
 function csv() {
   const m = REAL ? datos.v : null, c = REAL ? m.c : (byId(ui.verComo) || COMERCIOS[0]), v = resumen(REAL ? m.ps : pedidosDe(c.id));
   const rows = [['Pedido', 'Fecha', 'Cliente', 'Cobro', 'Estado', 'Total', 'Comision ' + PCT()]];
-  v.ps.forEach(p => rows.push([p.id, new Date(p.fecha).toLocaleDateString('es-AR'), p.cliente, p.canal === 'mp' ? 'Mercado Pago' : 'WhatsApp', p.estado, Math.round(p.total), p.estado === 'entregado' ? Math.round(p.total * PLATAFORMA.comision) : 0]));
+  v.ps.forEach(p => rows.push([p.id, new Date(p.fecha).toLocaleDateString('es-AR'), p.cliente, p.canal === 'mp' ? 'Mercado Pago' : 'WhatsApp', p.estado, Math.round(p.total), pagaCom(p) ? Math.round(p.total * PLATAFORMA.comision) : 0]));
   const blob = new Blob(['﻿' + rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\n')], { type:'text/csv' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ventas-${c.id}-${REAL ? ui.mes : MES.nombre + '-' + MES.y}.csv`; a.click();
 }

@@ -1,6 +1,6 @@
 // Service worker de AcáNomás: la app abre aunque no haya internet.
 // Cambiá VERSION cada vez que publiques cambios para que los clientes reciban la versión nueva.
-const VERSION = 'acanomas-v24';
+const VERSION = 'acanomas-v25';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

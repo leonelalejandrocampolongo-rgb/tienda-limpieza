@@ -526,6 +526,8 @@ create table if not exists public.solicitudes (
   creado      timestamptz not null default now()
 );
 
+alter table public.solicitudes add column if not exists tipo text check (tipo in ('comercio','servicio'));
+
 -- Pagos de comisiones a cada vendedor, por mes.
 create table if not exists public.pagos_vendedor (
   vendedor_id text not null references public.vendedores(id) on delete cascade,
@@ -558,23 +560,24 @@ grant select on public.vendedores, public.solicitudes, public.pagos_vendedor to 
 grant insert, update, delete on public.vendedores, public.solicitudes, public.pagos_vendedor to authenticated;
 
 -- Un comercio (o cualquiera) pide el alta desde la app. Si vino con el link de un vendedor, queda asignado solo.
-create or replace function public.solicitar_alta(p_nombre text, p_rubro text, p_contacto text, p_whatsapp text, p_plan text, p_vendedor text)
+drop function if exists public.solicitar_alta(text,text,text,text,text,text);
+create or replace function public.solicitar_alta(p_nombre text, p_rubro text, p_contacto text, p_whatsapp text, p_plan text, p_vendedor text, p_tipo text default null)
 returns bigint language plpgsql security definer set search_path = public as $$
 declare v_id bigint; v_tel text := regexp_replace(coalesce(p_whatsapp, ''), '\D', '', 'g'); v_vend text;
 begin
-  if length(trim(coalesce(p_nombre, ''))) < 2 then raise exception 'Falta el nombre del comercio'; end if;
+  if length(trim(coalesce(p_nombre, ''))) < 2 then raise exception 'Falta el nombre del negocio'; end if;
   if length(v_tel) < 8 then raise exception 'Falta un WhatsApp válido'; end if;
   if (select count(*) from solicitudes where whatsapp = v_tel and creado > now() - interval '1 day') >= 3 then
     raise exception 'Ya recibimos tu pedido. Te vamos a escribir pronto.';
   end if;
   select id into v_vend from vendedores where id = lower(trim(p_vendedor)) and activo;
-  insert into solicitudes (nombre, rubro, contacto, whatsapp, plan, vendedor_id)
-  values (left(trim(p_nombre), 80), left(p_rubro, 40), left(trim(coalesce(p_contacto, '')), 60), v_tel, left(p_plan, 20), v_vend)
+  insert into solicitudes (nombre, tipo, rubro, contacto, whatsapp, plan, vendedor_id)
+  values (left(trim(p_nombre), 80), case when p_tipo in ('comercio','servicio') then p_tipo end, left(p_rubro, 40), left(trim(coalesce(p_contacto, '')), 60), v_tel, left(p_plan, 20), v_vend)
   returning id into v_id;
   return v_id;
 end $$;
-revoke all on function public.solicitar_alta(text,text,text,text,text,text) from public;
-grant execute on function public.solicitar_alta(text,text,text,text,text,text) to anon, authenticated;
+revoke all on function public.solicitar_alta(text,text,text,text,text,text,text) from public;
+grant execute on function public.solicitar_alta(text,text,text,text,text,text,text) to anon, authenticated;
 
 -- Datos del mes para calcular las comisiones de un vendedor, sin mostrarle datos de clientes.
 create or replace function public.vendedor_mes(p_mes text, p_vendedor text default null)

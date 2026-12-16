@@ -751,8 +751,9 @@ function viewComercios() {
     <section class="sec"><h1 style="font-size:26px;line-height:1.15">Sumá tu comercio a ${esc(PLATAFORMA.nombre)}</h1><p style="margin:0;color:var(--mut)">Los vecinos del barrio te encuentran, te escriben por WhatsApp y, con el plan Completo, te compran desde la app. Cada comercio hace sus entregas.</p></section>
     ${ui.solEnviada ? `<section class="card" style="padding:18px;display:flex;flex-direction:column;gap:6px;border:2px solid var(--go);background:#ECFDF5"><h2 style="font-size:20px">¡Listo! Recibimos tu pedido</h2><p style="margin:0">Te vamos a escribir por WhatsApp para terminar el alta.</p></section>`
     : `<form id="fsolicitud" class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px;border:2px solid var(--brand)"><h2 style="font-size:20px">Pedí el alta de tu comercio</h2><p class="note" style="margin:0">Dejanos tus datos y te escribimos por WhatsApp.${refVendedor() ? ' Te atiende el vendedor <b>' + esc(refVendedor()) + '</b>.' : ''}</p>
-      <label class="f">Nombre del comercio o servicio<input name="nombre" required maxlength="80"></label>
-      <label class="f">Rubro<select name="rubro">${[...RUBROS, ...RUBROS_SERV].map(r => `<option>${esc(r)}</option>`).join('')}<option>Otro</option></select></label>
+      <label class="f">Nombre del negocio<input name="nombre" required maxlength="80"></label>
+      <label class="f">Tipo de negocio<select name="tipo" data-a="soltipo"><option value="comercio">Comercio (vende productos)</option><option value="servicio">Servicio (atiende con turnos o a domicilio)</option></select></label>
+      <label class="f">Rubro<select name="rubro">${rubroOpts('comercio')}</select></label>
       <label class="f">Tu nombre<input name="contacto" maxlength="60" autocomplete="name"></label>
       <label class="f">Tu WhatsApp<input name="whatsapp" required inputmode="tel" autocomplete="tel" placeholder="11 2345-6789"></label>
       <label class="f">Plan que te interesa<select name="plan"><option value="">Todavía no sé</option><option value="publicidad">Publicidad</option><option value="completo">Completo (vender o tomar turnos online)</option></select></label>
@@ -1340,7 +1341,7 @@ function viewVendedor() {
         <td class="r"><b>${money(f.com.total)}</b></td><td>${!f.com.total ? '<span class="tag gr">—</span>' : f.cobrado ? '<span class="tag ok">Ganada</span>' : '<span class="tag ad">Falta que pague</span>'}</td></tr>`).join('')}
       <tr><th colspan="3">Total del mes</th><td class="r"><b>${money(ganado + pend)}</b></td><td></td></tr></tbody></table></div>` : '<p class="note" style="margin:0">Todavía no tenés comercios asignados. Cuando un comercio pide el alta con tu link, aparece acá.</p>'}</section>
     <section class="card box"><h2>Pedidos de alta desde tu link</h2>
-      ${sols.length ? sols.map(s => `<div class="row sp" style="gap:10px;border-top:1px solid var(--line);padding-top:8px"><span><b>${esc(s.nombre)}</b><span class="sub" style="display:block">${esc(s.rubro || '')} · ${esc(s.plan === 'completo' ? 'Plan Completo' : s.plan === 'publicidad' ? 'Plan Publicidad' : 'Plan a definir')} · ${new Date(s.creado).toLocaleDateString('es-AR')}</span></span><span class="tag ${s.estado === 'alta' ? 'ok' : s.estado === 'descartada' ? 'gr' : 'ad'}">${s.estado === 'alta' ? 'Dado de alta' : s.estado === 'descartada' ? 'Descartado' : 'Nuevo'}</span></div>`).join('') : '<p class="note" style="margin:0">Todavía no llegaron pedidos desde tu link.</p>'}</section>
+      ${sols.length ? sols.map(s => `<div class="row sp" style="gap:10px;border-top:1px solid var(--line);padding-top:8px"><span><b>${esc(s.nombre)}</b><span class="sub" style="display:block">${s.tipo ? (s.tipo === 'servicio' ? 'Servicio' : 'Comercio') + ' · ' : ''}${esc(s.rubro || '')} · ${esc(s.plan === 'completo' ? 'Plan Completo' : s.plan === 'publicidad' ? 'Plan Publicidad' : 'Plan a definir')} · ${new Date(s.creado).toLocaleDateString('es-AR')}</span></span><span class="tag ${s.estado === 'alta' ? 'ok' : s.estado === 'descartada' ? 'gr' : 'ad'}">${s.estado === 'alta' ? 'Dado de alta' : s.estado === 'descartada' ? 'Descartado' : 'Nuevo'}</span></div>`).join('') : '<p class="note" style="margin:0">Todavía no llegaron pedidos desde tu link.</p>'}</section>
   </div></div>`;
 }
 
@@ -1369,7 +1370,7 @@ function viewAdminVendedores() {
   return `<div>${panelTop('Administración', selMes())}<div class="pw">${demoNote()}${adminTabs('ven')}
     <div><h1 style="font-size:26px;font-weight:800">Vendedores</h1><p class="sub" style="margin:4px 0 0;font-size:15px">Comisiones de ${esc(mesNombre(mk))} · a pagar ${money(filas.reduce((a, f) => a + f.ganado, 0))}</p></div>
     ${nuevas.length ? `<section class="card box" style="border-color:#FDBA74"><h2>Pedidos de alta nuevos (${nuevas.length})</h2>
-      ${nuevas.map(s => { const vv = vendedores.find(x => x.id === s.vendedor_id); return `<div class="row sp" style="gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px"><span><b>${esc(s.nombre)}</b><span class="sub" style="display:block">${esc(s.rubro || '')} · ${esc(s.contacto || '')} · WhatsApp ${esc(telFmt(s.whatsapp))} · ${esc(s.plan || 'plan a definir')}</span><span class="sub" style="display:block">${vv ? 'Vendedor: <b>' + esc(vv.nombre) + '</b>' : 'Sin vendedor'} · ${new Date(s.creado).toLocaleDateString('es-AR')}</span></span>
+      ${nuevas.map(s => { const vv = vendedores.find(x => x.id === s.vendedor_id); return `<div class="row sp" style="gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px"><span><b>${esc(s.nombre)}</b><span class="sub" style="display:block">${s.tipo ? (s.tipo === 'servicio' ? 'Servicio' : 'Comercio') + ' · ' : ''}${esc(s.rubro || '')} · ${esc(s.contacto || '')} · WhatsApp ${esc(telFmt(s.whatsapp))} · ${esc(s.plan || 'plan a definir')}</span><span class="sub" style="display:block">${vv ? 'Vendedor: <b>' + esc(vv.nombre) + '</b>' : 'Sin vendedor'} · ${new Date(s.creado).toLocaleDateString('es-AR')}</span></span>
         <span class="row" style="gap:6px"><a class="btn sm wa" href="${waLink('549' + String(s.whatsapp).replace(/^549?/, ''), `Hola ${s.contacto || ''}! Te escribo de ${PLATAFORMA.nombre} por el alta de ${s.nombre}.`)}" target="_blank" rel="noopener">${ic('wa', 16)}Escribirle</a><button class="btn sm" data-a="solalta" data-v="${s.id}">Crear comercio</button><button class="btn sm ol" data-a="soldesc" data-v="${s.id}">Descartar</button></span></div>`; }).join('')}</section>` : ''}
     <section class="card box"><h2>Comisiones del mes</h2>${filas.length ? `<div class="tw"><table class="t" style="min-width:720px"><thead><tr><th>Vendedor</th><th>Comercios</th><th class="r">Ganado</th><th class="r">Falta que paguen</th><th>Pago al vendedor</th><th></th></tr></thead><tbody>
       ${filas.map(f => `<tr><th>${esc(f.v.nombre)}${f.v.activo === false ? ' <span class="tag gr">Inactivo</span>' : ''}<span class="sub" style="display:block;font-weight:400">Código: ${esc(f.v.id)}</span></th><td>${f.fs.length}</td><td class="r"><b>${money(f.ganado)}</b></td><td class="r">${money(f.total - f.ganado)}</td>
@@ -1394,16 +1395,19 @@ async function guardarVendedor(f) {
   else { const l = demoVend(); if (l.some(x => x.id === v.id)) return toast('Ya existe un vendedor con ese código'); store.set('demo-vend', [...l, v]); render(); }
   toast('Vendedor agregado'); f.reset();
 }
+const rubroOpts = tipo => [...(tipo === 'servicio' ? RUBROS_SERV : RUBROS), 'Otro'].map(r => `<option>${esc(r)}</option>`).join('');
 async function enviarSolicitud(f) {
   const fd = Object.fromEntries(new FormData(f)), btn = f.querySelector('[type=submit]'), ref = refVendedor();
   if (String(fd.whatsapp).replace(/\D/g, '').length < 8) return toast('Escribí un WhatsApp válido');
   btn.disabled = true; btn.textContent = 'Enviando…';
   if (REAL) {
-    const { error } = await sb.rpc('solicitar_alta', { p_nombre: fd.nombre, p_rubro: fd.rubro, p_contacto: fd.contacto, p_whatsapp: fd.whatsapp, p_plan: fd.plan, p_vendedor: ref || null });
+    const args = { p_nombre: fd.nombre, p_rubro: fd.rubro, p_contacto: fd.contacto, p_whatsapp: fd.whatsapp, p_plan: fd.plan, p_vendedor: ref || null };
+    let { error } = await sb.rpc('solicitar_alta', { ...args, p_tipo: fd.tipo });
+    if (error && /p_tipo|function|PGRST202/i.test(error.message + ' ' + error.code)) ({ error } = await sb.rpc('solicitar_alta', args));   // base sin la columna tipo todavía
     btn.disabled = false; btn.textContent = 'Quiero sumarme';
     if (error) return toast(error.message);
   } else {
-    store.set('demo-sol', [{ id: Date.now(), nombre: fd.nombre.trim(), rubro: fd.rubro, contacto: fd.contacto.trim(), whatsapp: fd.whatsapp.replace(/\D/g, ''), plan: fd.plan, vendedor_id: demoVend().some(v => v.id === ref) ? ref : null, estado:'nueva', creado: new Date().toISOString() }, ...store.get('demo-sol', [])]);
+    store.set('demo-sol', [{ id: Date.now(), nombre: fd.nombre.trim(), tipo: fd.tipo, rubro: fd.rubro, contacto: fd.contacto.trim(), whatsapp: fd.whatsapp.replace(/\D/g, ''), plan: fd.plan, vendedor_id: demoVend().some(v => v.id === ref) ? ref : null, estado:'nueva', creado: new Date().toISOString() }, ...store.get('demo-sol', [])]);
   }
   ui.solEnviada = true; render();
 }
@@ -1801,6 +1805,7 @@ const panelCid = () => REAL && perfil && perfil.rol !== 'admin' ? perfil.comerci
 document.addEventListener('input', e => { if (e.target.id === 'q') { ui.q = e.target.value; render(); } });
 document.addEventListener('change', async e => {
   const a = e.target.dataset.a, v = e.target.dataset.v;
+  if (a === 'soltipo') { const r = e.target.form.elements.rubro; r.innerHTML = rubroOpts(e.target.value); return; }
   if (a === 'vercomo') { ui.verComo = e.target.value; render(); }
   if (a === 'mes') { ui.mes = e.target.value; render(); }
   if (a === 'tserv' && sheetTurno) { Object.assign(sheetTurno, { sid: e.target.value, inicio:null }); renderTurno(); }
@@ -1872,7 +1877,7 @@ document.addEventListener('click', async e => {
     case 'solalta': {
       const lista = REAL ? ((datos.v && datos.v.vend && datos.v.vend.solicitudes) || []) : store.get('demo-sol', []), sl = lista.find(x => String(x.id) === String(v)); if (!sl) break;
       if (!(await estadoSolicitud(v, 'alta'))) break;
-      ui.prefill = { nombre: sl.nombre, rubro: sl.rubro, whatsapp: '549' + String(sl.whatsapp).replace(/^549?/, ''), vendedor: sl.vendedor_id, tipo: RUBROS_SERV.includes(sl.rubro) ? 'servicio' : 'comercio', plan: sl.plan === 'completo' ? 'completo' : 'publicidad' };
+      ui.prefill = { nombre: sl.nombre, rubro: sl.rubro, whatsapp: '549' + String(sl.whatsapp).replace(/^549?/, ''), vendedor: sl.vendedor_id, tipo: sl.tipo || (RUBROS_SERV.includes(sl.rubro) ? 'servicio' : 'comercio'), plan: sl.plan === 'completo' ? 'completo' : 'publicidad' };
       go('#/admin/comercio/nuevo'); break;
     }
     case 'pagarvend': {

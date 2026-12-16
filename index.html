@@ -315,6 +315,15 @@ let COMERCIOS = [
       { id:'pareja', n:'Terapia de pareja', dur:60, precio:26000, mod:'local' },
     ], agenda:{ paso:60, anticipacion:24, dias:30, confirmar:true, horas:{ 0:[], 1:[[9,13],[16,20]], 2:[], 3:[[16,20]], 4:[[9,13]], 5:[], 6:[] } },
     promos:[], stats:{ vistas:410, wa:22, llegar:9, llamadas:6 }, anuncios:[], productos:[], cobrado:true },
+  { id:'cancha', tipo:'servicio', pago:'mensual', pagoDesde:mesRel(0), nombre:'Cancha El Potrero', rubro:'Deportes y canchas', plan:'completo', color:'#16A34A', dist:'700 m', destacado:true,
+    desc:'Cancha de fútbol 5 con césped sintético, iluminación y vestuarios. Reservá tu turno online y vení con tu equipo.', whatsapp:'', direccion:'Calle Ejemplo 1500',
+    horas:H([[16,24]],[[10,24]],[[10,22]]),
+    servicios:[
+      { id:'f5-60', n:'Cancha fútbol 5 · 1 hora', dur:60, precio:32000, mod:'local' },
+      { id:'f5-90', n:'Cancha fútbol 5 · 1 hora y media', dur:90, precio:45000, mod:'local' },
+      { id:'cumple', n:'Cumpleaños: cancha 2 horas + quincho', dur:120, precio:70000, mod:'local' },
+    ], agenda:{ paso:30, anticipacion:1, dias:14, confirmar:false },
+    promos:[{ badge:'-15%', titulo:'Cancha de 16 a 18 h', cuando:'De lunes a viernes' }], stats:{ vistas:530, wa:41, llegar:18, llamadas:12 }, anuncios:[], productos:[], cobrado:true },
   { id:'ruiz', tipo:'servicio', pago:'mensual', pagoDesde:mesRel(-1), nombre:'Estudio Contable Ruiz', rubro:'Profesionales', plan:'publicidad', color:'#1D4ED8', dist:'1 km',
     desc:'Monotributo, ganancias y liquidación de sueldos para comercios del barrio.', whatsapp:'', direccion:'Av. Ejemplo 3100',
     horas:H([[9,17]],[],[]),
@@ -378,7 +387,7 @@ function estado(c, d = new Date()) {
 const horarioTxt = r => r.length ? r.map(([a,b]) => `${String(a).replace('.5',':30')} a ${String(b).replace('.5',':30')} h`).join(' · ') : 'Cerrado';
 
 // ---------- Servicios y turnos ----------
-const RUBROS_SERV = ['Salud','Belleza y estética','Hogar y reparaciones','Profesionales','Clases','Mascotas y cuidado'];
+const RUBROS_SERV = ['Salud','Belleza y estética','Hogar y reparaciones','Profesionales','Clases','Mascotas y cuidado','Deportes y canchas'];
 const esServ = c => !!c && c.tipo === 'servicio';
 const MODS = { local:'En el lugar', domicilio:'A domicilio', online:'Online' };
 const DIAS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];

@@ -432,10 +432,20 @@ const tagT = e => `<span class="tag ${(ESTADOS_T[e] || ['', 'gr'])[1]}">${(ESTAD
 // Número de WhatsApp a partir de lo que escribió el cliente (mejor esfuerzo, Argentina)
 const waNum = t => { let d = String(t || '').replace(/\D/g, ''); if (d.startsWith('54')) return d; d = d.replace(/^0/, ''); return d.length >= 10 ? '549' + d.slice(-10) : ''; };
 
-// Comisión de los turnos: todos los pedidos por la app (aunque después se cancelen), sobre el precio del servicio.
+// Cargo de los turnos: monto fijo por cada turno pedido por la app, salvo que lo cancele el cliente o la administración anule el cargo.
 // Monto fijo por turno (PLATAFORMA.comisionTurno). Los que carga el profesional a mano no pagan.
 const turnosApp = ts => ts.filter(t => t.origen === 'app');
-function comTurnos(ts) { const a = turnosApp(ts), base = a.reduce((x, t) => x + (Number(t.precio) || 0), 0); return { ts:a, n:a.length, base, com: a.length * PLATAFORMA.comisionTurno }; }
+// Cargo por turno: el cliente que cancela desde la app no genera cargo; "no vino" y la cancelación del profesional sí.
+const tExtra = () => store.get('turno-extra', {});
+const cancelPor = t => t.cancelado_por || (tExtra()[t.id] || {}).cp || null;
+const sinCargo = t => !!(t.sin_cargo || (tExtra()[t.id] || {}).sc);
+const pagaTurno = t => !sinCargo(t) && !(t.estado === 'cancelado' && cancelPor(t) === 'cliente');
+const motivoSinCargo = t => sinCargo(t) ? 'Anulado por la administración' : t.estado === 'cancelado' && cancelPor(t) === 'cliente' ? 'Canceló el cliente' : '';
+const quienCancelo = t => t.estado !== 'cancelado' ? '' : ({ cliente:'el cliente', comercio:'el profesional', admin:'la administración' })[cancelPor(t)] || 'el profesional';
+function comTurnos(ts) { const a = turnosApp(ts), p = a.filter(pagaTurno), base = p.reduce((x, t) => x + (Number(t.precio) || 0), 0);
+  const cnt = f => a.filter(f).length;
+  return { ts:a, n:p.length, base, com: p.length * PLATAFORMA.comisionTurno, total:a.length,
+    cCli: cnt(t => t.estado === 'cancelado' && cancelPor(t) === 'cliente'), cPro: cnt(t => t.estado === 'cancelado' && cancelPor(t) !== 'cliente'), aus: cnt(t => t.estado === 'ausente'), anul: cnt(sinCargo) }; }
 const FIJO = () => money(PLATAFORMA.comisionTurno);
 const mesDeTurno = t => (t.creado || t.fecha).slice(0, 7);
 
@@ -580,7 +590,7 @@ async function cargarPanel(cid, mes, sem) {
       sb.from('bloqueos').select('*').eq('comercio_id', cid).gte('fecha', sem < hoy ? sem : hoy).order('fecha').limit(200),
     ]);
     const [ma, mb] = mesRango(mes);
-    x.push(await sb.from('turnos').select('id,servicio,fecha,inicio,cliente,precio,estado,origen,creado').eq('comercio_id', cid).eq('origen', 'app').gte('creado', ma).lt('creado', mb).order('creado'));
+    x.push(await sb.from('turnos').select('*').eq('comercio_id', cid).eq('origen', 'app').gte('creado', ma).lt('creado', mb).order('creado'));
     const e = x.find(r => r.error);
     if (e) out.faltaTurnos = e.error.message; else { out.turnos = x[0].data.map(t => ({ ...t, precio: t.precio == null ? null : Number(t.precio) })); out.bloqueos = x[1].data; out.turnosMes = x[2].data; }
   }
@@ -597,7 +607,7 @@ async function cargarAdmin(mes) {
   ]);
   const bad = q.find(r => r.error); if (bad) throw bad.error;
   const [cs, ps, an, co, pf] = q.map(r => r.data);
-  const tq = await sb.from('turnos').select('id,comercio_id,precio,estado,origen,creado').eq('origen', 'app').gte('creado', a).lt('creado', b);
+  const tq = await sb.from('turnos').select('*').eq('origen', 'app').gte('creado', a).lt('creado', b);
   const vq = await sb.from('vendedores').select('id,nombre').order('nombre');
   return { comercios: cs.map(c => fromDb(c, [])), ps: ps.map(p => ({ ...p, total:Number(p.total) })), anuncios:an, cobros:co, perfiles:pf, turnos: tq.error ? [] : tq.data, vendedores: vq.error ? [] : vq.data };
 }
@@ -913,7 +923,7 @@ function viewAdmin() {
     </div>
     <section class="card box"><div class="row sp" style="flex-wrap:wrap;gap:10px"><h2>Cobros a comercios</h2><div class="row" style="gap:6px;flex-wrap:wrap">${['Todos', 'Pendiente', ...(REAL ? [] : ['Vencido']), 'Cobrado'].map(x => `<button class="chip ${fl === x ? 'on' : ''}" style="${fl === x ? 'background:var(--ink);border-color:var(--ink)' : ''}" data-a="fcobro" data-v="${x}">${x}</button>`).join('')}</div></div>
       <div class="tw"><table class="t" style="min-width:820px"><thead><tr><th>Comercio</th><th>Plan</th><th>Detalle</th><th class="r">Monto</th><th>Estado</th><th></th></tr></thead><tbody>
-      ${rows.filter(r => fl === 'Todos' || r.estado === fl).map(r => `<tr><th>${esc(r.c.nombre)}${REAL && r.c.activo === false ? ' <span class="tag gr">Inactivo</span>' : ''}</th><td><span class="tag ${r.c.plan === 'completo' ? 'ok' : 'ad'}">${r.c.plan === 'completo' ? 'Completo' : 'Publicidad'}</span></td><td style="color:var(--mut)">${esc(r.f.it.map(x => x[0]).join(' + ') || 'Sin cargos')}<br><span style="font-size:13px">${esc(r.f.nota)}</span></td><td class="r" style="font-weight:700">${money(r.f.total)}</td><td><span class="tag ${ST[r.estado]}">${r.estado}</span></td>
+      ${rows.filter(r => fl === 'Todos' || r.estado === fl).map(r => `<tr><th>${esc(r.c.nombre)}${REAL && r.c.activo === false ? ' <span class="tag gr">Inactivo</span>' : ''}</th><td><span class="tag ${r.c.plan === 'completo' ? 'ok' : 'ad'}">${r.c.plan === 'completo' ? 'Completo' : 'Publicidad'}</span></td><td style="color:var(--mut)">${esc(r.f.it.map(x => x[0]).join(' + ') || 'Sin cargos')}<br><span style="font-size:13px">${esc(r.f.nota)}</span>${esServ(r.c) && r.tc.total ? `<br><span style="font-size:13px">Turnos por la app: ${r.tc.total} · ${r.tc.n} con cargo · cancelados por el cliente ${r.tc.cCli} · por el profesional ${r.tc.cPro} · no vino ${r.tc.aus}${r.tc.anul ? ' · anulados ' + r.tc.anul : ''}</span>` : ''}</td><td class="r" style="font-weight:700">${money(r.f.total)}</td><td><span class="tag ${ST[r.estado]}">${r.estado}</span></td>
         <td style="white-space:nowrap">${r.estado !== 'Cobrado' ? `<button class="btn sm ol" data-a="cobrar" data-v="${r.c.id}">Marcar cobrado</button>` : `<button class="btn sm ol" style="color:var(--mut)" data-a="descobrar" data-v="${r.c.id}">Deshacer</button>`}</td></tr>`).join('') || '<tr><td colspan="6" class="note">No hay comercios en este estado.</td></tr>'}
       </tbody></table></div></section>
     ${REAL && perfiles && perfiles.some(u => u.rol !== 'admin' && !u.comercio_id) ? `<div class="demo">Hay usuarios sin comercio asignado. <a href="#/admin/usuarios" style="font-weight:700">Asignalos en Usuarios</a>.</div>` : ''}
@@ -1592,7 +1602,7 @@ async function cancelarMiTurno(id) {
   if (REAL && t.real) {
     const { data, error } = await sb.rpc('cancelar_turno', { p_id:id, p_token:t.token });
     if (error || !data) return toast(error ? 'No se pudo cancelar: ' + error.message : 'Ese turno ya no se puede cancelar desde acá. Escribile por WhatsApp.');
-  } else { const s = tEstados(); s[id] = 'cancelado'; store.set('turno-estados', s); }
+  } else { const s = tEstados(); s[id] = 'cancelado'; store.set('turno-estados', s); const x = tExtra(); x[id] = { ...(x[id] || {}), cp:'cliente' }; store.set('turno-extra', x); }
   t.estado = 'cancelado'; store.set('mis-turnos', list); render(); toast('Turno cancelado');
   const c = byId(t.comercio); if (c && c.whatsapp) window.open(waLink(c.whatsapp, `Hola ${c.nombre}! Cancelé mi turno #${t.id} del ${fechaCorta(t.fecha)} a las ${hm(t.inicio)} h. Gracias.`), '_blank');
 }
@@ -1622,8 +1632,8 @@ function panelServicio(m, c, f, nombreMes, verComo, tm) {
     <div style="flex:1;display:flex;flex-direction:column;gap:4px"><div class="row sp" style="flex-wrap:wrap;gap:6px"><b>${esc(t.servicio)}</b>${tagT(t.estado)}</div>
       <span style="font-size:15px">${esc(t.cliente)} · <a href="tel:${esc(String(t.telefono).replace(/[^\d+]/g, ''))}" style="color:var(--brand);font-weight:600">${esc(t.telefono)}</a></span>
       ${t.direccion ? `<span class="sub" style="font-size:14px">A domicilio: ${esc(t.direccion)}</span>` : t.modalidad === 'online' ? '<span class="sub" style="font-size:14px">Online</span>' : ''}${t.nota ? `<span class="sub" style="font-size:14px">Nota: ${esc(t.nota)}</span>` : ''}
-      <span class="sub">#${esc(t.id)}${t.origen === 'manual' ? ' · cargado a mano' : ' · pedido por la app'}${t.precio != null ? ' · ' + money(t.precio) : ''}</span>
-      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">${acciones(t).map(([e, l]) => `<button class="btn sm ${e === 'confirmado' || (e === 'realizado' && activo(t)) ? '' : 'ol'}" ${e === 'cancelado' ? 'style="color:#991B1B"' : ''} data-a="testado" data-v="${esc(t.id)}" data-e="${e}">${l}</button>`).join('')}
+      <span class="sub">#${esc(t.id)}${t.origen === 'manual' ? ' · cargado a mano' : ' · pedido por la app'}${t.precio != null ? ' · ' + money(t.precio) : ''}${t.estado === 'cancelado' ? ' · canceló ' + quienCancelo(t) : ''}</span>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">${acciones(t).map(([e, l]) => `<button class="btn sm ${e === 'confirmado' || (e === 'realizado' && activo(t)) ? '' : 'ol'}" ${e === 'cancelado' ? 'style="color:#991B1B"' : ''} data-a="testado" data-v="${esc(t.id)}" data-e="${e}"${t.origen === 'app' ? ' data-app="1"' : ''}>${l}</button>`).join('')}
         ${activo(t) && waNum(t.telefono) ? `<a class="btn sm wa" target="_blank" rel="noopener" href="${waLink(waNum(t.telefono), msgCliente(t))}">${ic('wa', 18)}Escribirle</a>` : ''}</div></div></div>`;
   const bloqHtml = b => `<div class="card row" style="padding:10px 12px;gap:10px;background:#F5F5F4"><span style="flex:1"><b>${b.inicio === 0 && b.fin === 1440 ? 'Día bloqueado' : 'Bloqueado de ' + hm(b.inicio) + ' a ' + hm(b.fin)}</b>${b.motivo ? ' · ' + esc(b.motivo) : ''}</span><button class="btn sm ol" data-a="delbloq" data-v="${esc(b.id)}">Quitar</button></div>`;
   const formTurno = `<form id="fturnoman" class="card box" style="border-style:dashed"><h3 style="font-size:17px">Cargar un turno a mano</h3><p class="note" style="margin:0">Para los turnos que te piden por teléfono o en persona. Así no se superponen con los de la app.</p>
@@ -1667,11 +1677,11 @@ function panelServicio(m, c, f, nombreMes, verComo, tm) {
       ${ui.agForm === 'turno' ? (sv.length ? formTurno : '<p class="note">Primero cargá tus servicios.</p>') : ui.agForm === 'bloqueo' ? formBloq : `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="agform" data-v="turno">+ Turno a mano</button><button class="btn sm ol" data-a="agform" data-v="bloqueo">Bloquear horario</button></div>`}
       <p class="note" style="margin:0">Los vecinos ven solo los horarios libres, nunca los datos de otros clientes. Un turno cancelado no se puede reactivar: cargá uno nuevo.</p></section>`
     : `<section class="card box" style="background:#ECFDF5;border-color:#A7F3D0"><h2 style="color:#065F46">Recibí turnos online</h2><p style="margin:0;color:#065F46">${m.stats.wa || 0} vecinos te escribieron por WhatsApp este mes. Con el plan Completo pueden reservar turno solos y vos manejás la agenda desde acá.</p><a class="btn go" style="align-self:flex-start" href="#/comercios">Ver plan Completo</a></section>`}
-    ${on ? `<section class="card box"><div class="row sp" style="flex-wrap:wrap"><h2>Turnos por la app · ${FIJO()} por reserva</h2><span class="sub">${esc(nombreMes)} · ${tm.n} turno${tm.n === 1 ? '' : 's'}</span></div>
+    ${on ? `<section class="card box"><div class="row sp" style="flex-wrap:wrap"><h2>Turnos por la app · ${FIJO()} por reserva</h2><span class="sub">${esc(nombreMes)} · ${tm.n} de ${tm.total} turno${tm.total === 1 ? '' : 's'} con cargo</span></div>
       ${tm.n ? `<div class="tw"><table class="t" style="min-width:640px"><thead><tr><th>Turno</th><th>Pedido el</th><th>Para el</th><th>Servicio</th><th>Cliente</th><th>Estado</th><th class="r">Precio</th><th class="r">Cargo</th></tr></thead><tbody>
-        ${tm.ts.map(t => `<tr><th>#${esc(t.id)}</th><td>${new Date(t.creado || t.fecha).toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit' })}</td><td>${fechaCorta(t.fecha)}${t.inicio != null ? ' · ' + hm(t.inicio) : ''}</td><td>${esc(t.servicio)}</td><td>${esc(t.cliente)}</td><td>${tagT(t.estado)}</td><td class="r">${t.precio == null ? 'A convenir' : money(t.precio)}</td><td class="r">${FIJO()}</td></tr>`).join('')}</tbody>
+        ${tm.ts.map(t => `<tr><th>#${esc(t.id)}</th><td>${new Date(t.creado || t.fecha).toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit' })}</td><td>${fechaCorta(t.fecha)}${t.inicio != null ? ' · ' + hm(t.inicio) : ''}</td><td>${esc(t.servicio)}</td><td>${esc(t.cliente)}</td><td>${tagT(t.estado)}${t.estado === 'cancelado' ? `<br><span class="sub" style="font-size:13px">Canceló ${quienCancelo(t)}</span>` : ''}</td><td class="r">${t.precio == null ? 'A convenir' : money(t.precio)}</td><td class="r">${pagaTurno(t) ? FIJO() : `$0<br><span class="sub" style="font-size:13px">${motivoSinCargo(t)}</span>`}${!REAL || perfil.rol === 'admin' ? `<br><button class="btn sm ol" style="margin-top:4px" data-a="sincargo" data-v="${esc(t.id)}" data-on="${sinCargo(t) ? '0' : '1'}">${sinCargo(t) ? 'Volver a cobrar' : 'Anular cargo'}</button>` : ''}</td></tr>`).join('')}</tbody>
         <tfoot><tr><th colspan="6">Total</th><td class="r">${money(tm.base)}</td><td class="r">${money(tm.com)}</td></tr></tfoot></table></div>` : '<p class="note" style="margin:0">Todavía no hay turnos pedidos por la app este mes.</p>'}
-      <p class="note" style="margin:0">Cada turno reservado por la app paga ${FIJO()}, aunque después se cancele o el cliente no vaya. Los turnos que cargás a mano no pagan. Se suma a tu factura del mes.</p></section>` : ''}
+      <p class="note" style="margin:0">Cada turno reservado por la app paga ${FIJO()}: si el cliente vino, si no vino o si lo cancelaste vos. <b>No paga</b> si el cliente lo canceló desde la app. Si tuviste que cancelar por un motivo real, avisale a la administración. Los turnos que cargás a mano no pagan. Se suma a tu factura del mes.</p></section>` : ''}
     <section class="card box"><h2>Mis servicios</h2><p class="note" style="margin:0">Es lo que ven los vecinos en tu ficha${on ? ' y al pedir turno' : ''}. La duración define cuánto lugar ocupa cada turno. Para borrar uno, dejá vacío el nombre.</p>
       <form id="fservicios" style="display:flex;flex-direction:column;gap:10px">${[...sv, null].map(filaServ).join('')}<input type="hidden" name="n" value="${sv.length + 1}"><button class="btn" type="submit" style="align-self:flex-start">Guardar servicios</button></form></section>
     ${on ? `<section class="card box"><h2>Días y horarios de turnos</h2><p class="note" style="margin:0">Escribí los rangos así: <b>9 a 13, 16 a 20</b>. Vacío = ese día no atendés.</p>
@@ -1945,10 +1955,16 @@ document.addEventListener('click', async e => {
     case 'agform': ui.agForm = v || null; render(); break;
     case 'testado': {
       const e2 = el.dataset.e;
-      if (e2 === 'cancelado' && !confirm('¿Cancelar este turno? Avisale al cliente por WhatsApp.')) break;
+      if (e2 === 'cancelado' && !confirm('¿Cancelar este turno? Avisale al cliente por WhatsApp.' + (el.dataset.app ? ' Como lo pidió por la app, el turno igual paga el cargo de ' + FIJO() + '.' : ''))) break;
       if (REAL) { el.disabled = true; const { error } = await sb.from('turnos').update({ estado:e2 }).eq('id', v); if (error) { toast('No se pudo cambiar: ' + error.message); el.disabled = false; break; } recargar(); }
-      else { const st = tEstados(); st[v] = e2; store.set('turno-estados', st); render(); }
+      else { const st = tEstados(); st[v] = e2; store.set('turno-estados', st); const x = tExtra(); x[v] = { ...(x[v] || {}), cp: e2 === 'cancelado' ? (perfil && perfil.rol === 'admin' ? 'admin' : 'comercio') : undefined }; store.set('turno-extra', x); render(); }
       toast('Turno #' + v + ': ' + ESTADOS_T[e2][0].toLowerCase()); break; }
+    case 'sincargo': {
+      const on = el.dataset.on === '1';
+      if (on && !confirm('¿Anular el cargo de ' + FIJO() + ' del turno #' + v + '? Usalo solo si hubo un motivo real.')) break;
+      if (REAL) { el.disabled = true; const { error } = await sb.rpc('cargo_turno', { p_id:v, p_sin:on }); if (error) { toast('No se pudo cambiar: ' + (/cargo_turno|function/.test(error.message) ? 'falta correr turnos-cargo.sql en Supabase' : error.message)); el.disabled = false; break; } recargar(); }
+      else { const x = tExtra(); x[v] = { ...(x[v] || {}), sc:on }; store.set('turno-extra', x); render(); }
+      toast(on ? 'Cargo anulado' : 'El turno vuelve a pagar el cargo'); break; }
     case 'delbloq':
       if (REAL) { const { error } = await sb.from('bloqueos').delete().eq('id', v); if (error) { toast('No se pudo quitar: ' + error.message); break; } recargar(); }
       else { store.set('bloqueos', store.get('bloqueos', []).filter(b => String(b.id) !== v)); render(); }

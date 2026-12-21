@@ -305,6 +305,9 @@ create table if not exists public.turnos (
   creado      timestamptz not null default now()
 );
 create index if not exists turnos_comercio_fecha on public.turnos (comercio_id, fecha, inicio);
+-- Quién canceló el turno (cliente, comercio o administración) y si la administración le anuló el cargo.
+alter table public.turnos add column if not exists cancelado_por text check (cancelado_por in ('cliente','comercio','admin'));
+alter table public.turnos add column if not exists sin_cargo boolean not null default false;
 
 -- Horarios bloqueados por el profesional (vacaciones, un trámite, etc.)
 create table if not exists public.bloqueos (
@@ -324,6 +327,11 @@ language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'UPDATE' and old.estado = 'cancelado' and new.estado <> 'cancelado' and not es_admin() then
     raise exception 'Un turno cancelado no se puede volver a activar';
+  end if;
+  if tg_op = 'UPDATE' and new.estado = 'cancelado' and old.estado <> 'cancelado' and new.cancelado_por is null then
+    new.cancelado_por := case when es_admin() then 'admin' else 'comercio' end;
+  elsif tg_op = 'UPDATE' and new.estado <> 'cancelado' then
+    new.cancelado_por := null;
   end if;
   if new.estado in ('pendiente','confirmado') then
     perform pg_advisory_xact_lock(hashtext('turnos:' || new.comercio_id));
@@ -408,7 +416,7 @@ $$;
 create or replace function public.cancelar_turno(p_id text, p_token text) returns boolean
 language plpgsql security definer set search_path = public as $$
 begin
-  update turnos set estado = 'cancelado'
+  update turnos set estado = 'cancelado', cancelado_por = 'cliente'
    where id = p_id and token::text = p_token and estado in ('pendiente','confirmado')
      and fecha >= (now() at time zone 'America/Argentina/Buenos_Aires')::date;
   return found;
@@ -461,6 +469,17 @@ revoke all on function public.estado_turnos(jsonb) from public;
 grant execute on function public.estado_turnos(jsonb) to anon, authenticated;
 revoke all on function public.cancelar_turno(text,text) from public;
 grant execute on function public.cancelar_turno(text,text) to anon, authenticated;
+
+-- La administración anula (o vuelve a cobrar) el cargo de un turno.
+create or replace function public.cargo_turno(p_id text, p_sin boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not es_admin() then raise exception 'Solo la administración puede anular un cargo'; end if;
+  update turnos set sin_cargo = coalesce(p_sin, false) where id = p_id;
+  if not found then raise exception 'No existe ese turno'; end if;
+end $$;
+revoke all on function public.cargo_turno(text,boolean) from public;
+grant execute on function public.cargo_turno(text,boolean) to authenticated;
 revoke all on function public.guardar_agenda(text,jsonb,jsonb) from public;
 grant execute on function public.guardar_agenda(text,jsonb,jsonb) to authenticated;
 
@@ -591,7 +610,7 @@ begin
   select c.id, c.nombre, c.rubro, c.tipo, c.plan, c.pago, c.pago_desde, c.alta_mes, c.activo,
          coalesce((select co.cobrado from cobros co where co.comercio_id = c.id and co.mes = p_mes), false),
          coalesce((select sum(p.total) from pedidos p where p.comercio_id = c.id and p.estado in ('en camino','entregado') and p.fecha >= a and p.fecha < b), 0),
-         coalesce((select sum(t.precio) from turnos t where t.comercio_id = c.id and t.origen = 'app' and t.creado >= a and t.creado < b), 0)
+         coalesce((select sum(t.precio) from turnos t where t.comercio_id = c.id and t.origen = 'app' and not t.sin_cargo and not (t.estado = 'cancelado' and t.cancelado_por = 'cliente') and t.creado >= a and t.creado < b), 0)
   from comercios c where c.vendedor_id = v order by c.nombre;
 end $$;
 revoke all on function public.vendedor_mes(text,text) from public;

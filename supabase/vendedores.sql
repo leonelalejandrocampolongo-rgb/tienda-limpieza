@@ -106,7 +106,7 @@ begin
   select c.id, c.nombre, c.rubro, c.tipo, c.plan, c.pago, c.pago_desde, c.alta_mes, c.activo,
          coalesce((select co.cobrado from cobros co where co.comercio_id = c.id and co.mes = p_mes), false),
          coalesce((select sum(p.total) from pedidos p where p.comercio_id = c.id and p.estado in ('en camino','entregado') and p.fecha >= a and p.fecha < b), 0),
-         coalesce((select sum(t.precio) from turnos t where t.comercio_id = c.id and t.origen = 'app' and t.creado >= a and t.creado < b), 0)
+         coalesce((select sum(t.precio) from turnos t where t.comercio_id = c.id and t.origen = 'app' and not t.sin_cargo and not (t.estado = 'cancelado' and t.cancelado_por = 'cliente') and t.creado >= a and t.creado < b), 0)
   from comercios c where c.vendedor_id = v order by c.nombre;
 end $$;
 revoke all on function public.vendedor_mes(text,text) from public;

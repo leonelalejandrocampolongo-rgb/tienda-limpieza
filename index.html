@@ -162,6 +162,8 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
 .tur{display:flex;gap:12px;padding:12px}.tur .th{flex:none;width:56px;display:flex;flex-direction:column;align-items:center;border-right:1px solid var(--line);padding-right:10px}.tur .th b{font-size:18px}.tur .th span{font-size:12px;color:var(--mut)}.tur.off{opacity:.6}
 .svc{display:flex;gap:12px;align-items:center;padding:14px}
 @media (min-width:900px){.app.shopview{max-width:760px}.app.shopview .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.kodo{margin:18px 0 6px;text-align:center;font-size:12px;letter-spacing:.02em;color:var(--mut);opacity:.85}.kodo b{font-weight:700;color:inherit}
+.contra .kodo{margin:6px 0 0;font-family:inherit;text-transform:none}.contra .kodo b{text-transform:none;letter-spacing:normal;color:var(--mut);font-size:inherit}
 </style>
 </head>
 <body>
@@ -673,13 +675,13 @@ function viewHome() {
     ${porRubro ? (porRubro.length ? porRubro.map(([r, l]) => `<section class="sec"><div class="row sp"><h2>${esc(r)}</h2><span class="sub">${l.length}</span></div>${l.map(shopCard).join('')}</section>`).join('') : vacio)
       : `<section class="sec"><div class="row sp"><h2>${q ? 'Resultados' : esc(ui.rubro)}</h2><span class="sub">${list.length} resultado${list.length === 1 ? '' : 's'}</span></div>${list.map(shopCard).join('') || vacio}</section>`}
     <a href="#/comercios" class="cta"><span style="font-size:13px;font-weight:600;color:#99F6E4">¿Tenés un comercio en el barrio?</span><span style="font-size:20px;font-weight:800;line-height:1.2">Aparecé en ${esc(PLATAFORMA.nombre)} y llegá a tus vecinos</span><span style="font-size:14px;color:#CCFBF1">Publicidad desde ${money(PLATAFORMA.pagos.publicidad.mensual.precio)} por mes · o vendé online con el plan Completo.</span><span class="btn" style="align-self:flex-start;margin-top:8px;background:#FDE68A;color:var(--brand2)">Sumar mi comercio</span></a>
-  </main>${bottomNav('home')}</div>`;
+  ${creditos()}</main>${bottomNav('home')}</div>`;
 }
 
 function viewPromos() {
   return `<div class="app">${topHeader(false)}<main><section class="sec"><h1 style="font-size:24px">Promos del barrio</h1><p class="sub" style="margin:0">Ofertas de los comercios de la Guía barrial. Son espacios publicitarios.</p>
   ${allPromos().map(p => `<a href="#/c/${p.c.id}" class="card row" style="padding:14px;gap:12px"><span class="av" style="width:52px;height:52px;font-size:15px;background:var(--adbg);color:var(--ad)">${esc(p.badge)}</span><span style="flex:1"><b style="display:block">${esc(p.titulo)}</b><span class="sub">${esc(p.c.nombre)} · ${esc(p.cuando)}</span></span>${ic('chev', 20)}</a>`).join('')}
-  </section></main>${bottomNav('promos')}</div>`;
+  </section>${creditos()}</main>${bottomNav('promos')}</div>`;
 }
 
 function viewShop(c) {
@@ -742,7 +744,7 @@ function viewPedidos() {
     <span class="sub">#${esc(p.id)} · ${new Date(p.fecha).toLocaleDateString('es-AR')} · ${Object.values(p.items).reduce((a, b) => a + b, 0)} productos · <b style="color:var(--ink)">${money(p.total)}</b></span>
     <div class="row" style="gap:8px"><button class="btn sm ol" data-a="reorder" data-v="${esc(p.id)}">${ic('repeat', 18)}Repetir</button><a class="btn sm wa" target="_blank" rel="noopener" href="${waLink(c.whatsapp, `Hola ${c.nombre}! Consulto por mi pedido #${p.id} de ${PLATAFORMA.nombre}.`)}">${ic('wa', 18)}Consultar</a></div></div>`; }).join('')
   : `<div class="card" style="padding:24px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center"><b>Todavía no hiciste pedidos</b><span class="note">Los comercios con “Compra online” te dejan armar el pedido acá y mandarlo por WhatsApp.</span><a href="#/buscar" class="btn">Ver comercios</a></div>`}
-  <p class="note">Los pedidos y turnos quedan guardados en este celular.</p></section></main>${bottomNav('pedidos')}</div>`;
+  <p class="note">Los pedidos y turnos quedan guardados en este celular.</p></section>${creditos()}</main>${bottomNav('pedidos')}</div>`;
 }
 
 function viewComercios() {
@@ -770,10 +772,12 @@ function viewComercios() {
     ${REAL ? `<section class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:18px">¿Ya sos comercio adherido?</h2><p class="note" style="margin:0">Entrá con tu usuario para ver tus pedidos, tus anuncios y tu factura. Los vendedores también entran desde acá.</p><a class="btn" style="align-self:flex-start" href="#/ingresar">Ingresar a mi panel</a></section>`
     : `<section class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:18px">Paneles (demo)</h2><p class="note" style="margin:0">Así se ven los paneles de cada comercio y de la plataforma. Los datos son de ejemplo y quedan guardados solo en este dispositivo.</p>
       <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" href="#/panel">Panel del comercio</a><a class="btn sm ol" href="#/admin">Panel de la plataforma</a><a class="btn sm ol" href="#/vendedor">Panel del vendedor</a></div></section>`}
-  </main>${bottomNav('mas')}</div>`;
+  ${creditos()}</main>${bottomNav('mas')}</div>`;
 }
 
 // ---------- Ingreso (comercios y administración) ----------
+// Crédito del desarrollador, al pie de las pantallas principales.
+const creditos = () => `<p class="kodo">Desarrollado por <b>KodoLabs</b></p>`;
 function panelTop(t, right) {
   const salir = REAL && sesion ? `<button class="btn sm" style="background:#fff;color:var(--ink)" data-a="logout">Salir</button>` : `<a href="${REAL ? '#/' : '#/comercios'}" class="btn sm" style="background:#fff;color:var(--ink)">${REAL ? 'Volver' : 'Salir'}</a>`;
   return `<header class="ptop"><a href="#/" class="logo">${ic('pin', 26, 'stroke="#FDE68A" stroke-width="2.2"')}${esc(PLATAFORMA.nombre)}<span class="tag" style="background:#FDE68A;color:var(--ink);margin-left:6px">${t}</span></a><div class="row" style="gap:10px;flex-wrap:wrap">${right || ''}${REAL && sesion ? `<span style="font-size:13px;color:#D6D3D1">${esc(sesion.user.email)}</span>` : ''}${salir}</div></header>`;
@@ -1210,7 +1214,7 @@ function viewGuia() {
       <b style="font-size:30px">¿Querés estar en la próxima edición?</b>
       <span>Pasanos tu aviso (una foto o un diseño) y aparecé en la guía y en ${esc(PLATAFORMA.nombre)} todo el mes.</span>
       <span><b>Publicidad:</b> ${money(PLATAFORMA.pagos.publicidad.mensual.precio)} por mes<br><b>Completo:</b> vendé o tomá turnos online, ${money(PLATAFORMA.pagos.completo.promo.precio)} el primer trimestre + ${PCT()} de los pedidos confirmados</span>
-      <a href="#/comercios" class="mcta" style="align-self:center">Quiero anunciar ›</a></div></div><div class="folio">— ${n} —</div></section>`;
+      <a href="#/comercios" class="mcta" style="align-self:center">Quiero anunciar ›</a>${creditos()}</div></div><div class="folio">— ${n} —</div></section>`;
   return `<div class="mag">
     <div class="mbar"><span class="row" style="gap:8px;min-width:0">${ic('book', 20)}<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Guía barrial</b></span>
       <span style="font-size:13px;opacity:.8;flex:none">Edición ${esc(edicion)}</span></div>

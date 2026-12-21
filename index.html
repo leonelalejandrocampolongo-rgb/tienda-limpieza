@@ -187,7 +187,8 @@ const PLATAFORMA = {
   barrio: 'Villa Madero',
   guiaDesde: '2026-12',   // mes de la primera edición de la guía (para el N°)
   proximamente: ['San Justo', 'Ramos Mejía'],
-  comision: 0.06,
+  comision: 0.06,          // comercios: % de los pedidos confirmados
+  comisionTurno: 4000,     // servicios: monto fijo por cada turno reservado por la app
   // Comisiones de los vendedores (área comercial). Se ganan cuando el comercio paga.
   vendedores: { alta: 10000, renovacion: { mensual: 6000, trimestral: 15000 }, ventas: 0.01 },   // comisión sobre ventas del plan Completo (0.06 = 6 %)
   precios: { banner: 40000, destacado: 15000, promoDia: 3000 },
@@ -432,9 +433,10 @@ const tagT = e => `<span class="tag ${(ESTADOS_T[e] || ['', 'gr'])[1]}">${(ESTAD
 const waNum = t => { let d = String(t || '').replace(/\D/g, ''); if (d.startsWith('54')) return d; d = d.replace(/^0/, ''); return d.length >= 10 ? '549' + d.slice(-10) : ''; };
 
 // Comisión de los turnos: todos los pedidos por la app (aunque después se cancelen), sobre el precio del servicio.
-// Los que carga el profesional a mano no pagan. Un servicio "a convenir" (sin precio) no paga.
+// Monto fijo por turno (PLATAFORMA.comisionTurno). Los que carga el profesional a mano no pagan.
 const turnosApp = ts => ts.filter(t => t.origen === 'app');
-function comTurnos(ts) { const a = turnosApp(ts), base = a.reduce((x, t) => x + (Number(t.precio) || 0), 0); return { ts:a, n:a.length, base, com: base * PLATAFORMA.comision }; }
+function comTurnos(ts) { const a = turnosApp(ts), base = a.reduce((x, t) => x + (Number(t.precio) || 0), 0); return { ts:a, n:a.length, base, com: a.length * PLATAFORMA.comisionTurno }; }
+const FIJO = () => money(PLATAFORMA.comisionTurno);
 const mesDeTurno = t => (t.creado || t.fecha).slice(0, 7);
 
 // Turnos de ejemplo (modo demo)
@@ -524,7 +526,7 @@ function factura(c, anuncios, comWa, mk = ui.mes) {
     if (a.espacio === 'destacado') it.push(['Destacado en rubro', P.destacado]);
     if (a.espacio === 'promo') it.push([`Promo del día (${a.dias} día${a.dias > 1 ? 's' : ''})`, P.promoDia * a.dias]);
   }
-  if (c.plan === 'completo') it.push([esServ(c) ? 'Comisión ' + PCT() + ' turnos por la app' : 'Comisión ' + PCT() + ' ventas WhatsApp', comWa]);
+  if (c.plan === 'completo') it.push([esServ(c) ? 'Turnos por la app (' + FIJO() + ' c/u)' : 'Comisión ' + PCT() + ' ventas WhatsApp', comWa]);
   return { it, total: it.reduce((a, [, v]) => a + v, 0), nota, cuota, m };
 }
 const costoAnuncio = a => a.espacio === 'banner' ? PLATAFORMA.precios.banner : a.espacio === 'destacado' ? PLATAFORMA.precios.destacado : PLATAFORMA.precios.promoDia * a.dias;
@@ -765,7 +767,7 @@ function viewComercios() {
       <label class="f">Plan que te interesa<select name="plan"><option value="">Todavía no sé</option><option value="publicidad">Publicidad</option><option value="completo">Completo (vender o tomar turnos online)</option></select></label>
       <button class="btn" type="submit">Quiero sumarme</button></form>`}
     ${plan('Publicidad', money(G.publicidad.mensual.precio) + '<span style="font-size:15px;font-weight:600"> por mes</span>', ['Ficha con WhatsApp, llamada y cómo llegar', 'Tus promos en “Promos del barrio”', 'Estadísticas: vistas y clics de vecinos'], `<a class="btn ol" href="${wa}" target="_blank" rel="noopener">Quiero este plan</a>`)}
-    ${plan('Completo', money(G.completo.promo.precio) + '<span style="font-size:15px;font-weight:600"> el primer trimestre (promo) + ' + PCT() + ' de los pedidos confirmados</span><span style="display:block;font-size:14px;font-weight:600;color:var(--mut);margin-top:4px">Después, renovación optativa: ' + money(G.completo.mensual.precio) + ' por mes o ' + money(G.completo.trimestral.precio) + ' por trimestre, pagando por adelantado</span>', ['Todo lo del plan Publicidad', 'Comercios: tienda online con carrito y descuentos por cantidad', 'Servicios y profesionales: turnos online y agenda en el panel (' + PCT() + ' del precio de cada turno pedido por la app)', 'Pedidos por WhatsApp y cobro con Mercado Pago (próximamente)', 'Panel de pedidos y reporte de ventas'], `<a class="btn go" href="${wa}" target="_blank" rel="noopener">Quiero vender online</a>`, true)}
+    ${plan('Completo', money(G.completo.promo.precio) + '<span style="font-size:15px;font-weight:600"> el primer trimestre (promo) + ' + PCT() + ' de los pedidos confirmados (servicios: ' + FIJO() + ' por turno)</span><span style="display:block;font-size:14px;font-weight:600;color:var(--mut);margin-top:4px">Después, renovación optativa: ' + money(G.completo.mensual.precio) + ' por mes o ' + money(G.completo.trimestral.precio) + ' por trimestre, pagando por adelantado</span>', ['Todo lo del plan Publicidad', 'Comercios: tienda online con carrito y descuentos por cantidad', 'Servicios y profesionales: turnos online y agenda en el panel (' + FIJO() + ' por cada turno reservado por la app, en lugar del ' + PCT() + ')', 'Pedidos por WhatsApp y cobro con Mercado Pago (próximamente)', 'Panel de pedidos y reporte de ventas'], `<a class="btn go" href="${wa}" target="_blank" rel="noopener">Quiero vender online</a>`, true)}
     <section class="card" style="padding:18px;display:flex;flex-direction:column;gap:8px;border-color:#99F6E4;background:#F0FDFA"><h2 style="font-size:18px">¿Das un servicio?</h2><p style="margin:0;font-size:15px">Peluquerías, salud, oficios, clases, estudios y profesionales: con el plan Completo tus clientes ven tus horarios libres y reservan turno solos. Vos confirmás, bloqueás días y cargás los turnos del teléfono desde tu panel.</p></section>
     <section class="card" style="padding:18px;display:flex;flex-direction:column;gap:8px"><h2 style="font-size:18px">Espacios publicitarios extra</h2>
       ${[['Banner del barrio (inicio)', money(P.banner) + '/mes'], ['Destacado en tu rubro', money(P.destacado) + '/mes'], ['Promo del día', money(P.promoDia) + '/día']].map(([a, b]) => `<div class="row sp" style="font-size:15px"><span>${a}</span><b>${b}</b></div>`).join('')}</section>
@@ -852,7 +854,7 @@ function viewPanel() {
         <tr><th>WhatsApp (efectivo / transf.)</th><td class="r">${money(v.wa)}</td><td class="r">${money(v.comWa)}</td><td style="color:var(--ad);font-weight:600">En la factura del mes</td></tr></tbody>
         <tfoot><tr><th>Total</th><td class="r">${money(v.total)}</td><td class="r">${money(v.com)}</td><td></td></tr></tfoot></table></div>
         <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm ol" data-a="csv">${ic('dl', 18)}Descargar Excel (CSV)</button><button class="btn sm ol" data-a="print">Imprimir resumen</button></div></section>`
-    : `<section class="card box" style="background:#ECFDF5;border-color:#A7F3D0"><h2 style="color:#065F46">Vendé online desde ${esc(PLATAFORMA.nombre)}</h2><p style="margin:0;color:#065F46">${m.stats.wa || 0} vecinos te escribieron por WhatsApp este mes. Con el plan Completo pueden comprarte directo. Primer trimestre ${money(PLATAFORMA.pagos.completo.promo.precio)} (promo) + ${PCT()} de los pedidos confirmados.</p><a class="btn go" style="align-self:flex-start" href="#/comercios">Ver plan Completo</a></section>`}
+    : `<section class="card box" style="background:#ECFDF5;border-color:#A7F3D0"><h2 style="color:#065F46">Vendé online desde ${esc(PLATAFORMA.nombre)}</h2><p style="margin:0;color:#065F46">${m.stats.wa || 0} vecinos te escribieron por WhatsApp este mes. Con el plan Completo pueden comprarte directo. Primer trimestre ${money(PLATAFORMA.pagos.completo.promo.precio)} (promo) + ${PCT()} de los pedidos confirmados, o ${FIJO()} por turno si das un servicio.</p><a class="btn go" style="align-self:flex-start" href="#/comercios">Ver plan Completo</a></section>`}
     ${m.productos && comp ? `<section class="card box"><h2>Mis productos y precios</h2><p class="note" style="margin:0">Los cambios se guardan solos y los vecinos los ven al momento. Desactivá un producto si no tenés stock.</p>
       <div class="tw"><table class="t" style="min-width:560px"><thead><tr><th>Producto</th><th>Presentación</th><th class="r">Precio</th><th>A la venta</th></tr></thead><tbody>
       ${m.productos.map(p => `<tr><th>${esc(p.n)}</th><td>${esc(p.s)}</td><td class="r"><label class="row" style="justify-content:flex-end;gap:4px">$<input data-a="precio" data-v="${esc(p.id)}" type="number" min="0" step="1" value="${Number(p.p)}" aria-label="Precio de ${esc(p.n)}" style="width:110px;height:40px;border:1px solid var(--line2);border-radius:10px;padding:0 8px;text-align:right"></label></td><td><label class="row" style="gap:8px"><input data-a="activo" data-v="${esc(p.id)}" type="checkbox" ${p.activo ? 'checked' : ''} style="width:22px;height:22px">${p.activo ? 'Sí' : 'Pausado'}</label></td></tr>`).join('')}
@@ -889,7 +891,7 @@ function viewAdmin() {
     ['Espacios publicitarios', ads.reduce((a, x) => a + costoAnuncio(x), 0), '#FB923C'],
     ['Planes Completo (' + cobComp.length + ' cobro' + (cobComp.length === 1 ? '' : 's') + ' este mes)', cobComp.reduce((a, r) => a + r.f.cuota, 0), '#0F766E'],
     ['Comisión ' + PCT() + ' ventas WhatsApp', rows.reduce((a, r) => a + (esServ(r.c) ? 0 : r.r.comWa), 0), '#5EEAD4'],
-    ['Comisión ' + PCT() + ' turnos (' + rows.reduce((a, r) => a + (r.c.plan === 'completo' ? r.tc.n : 0), 0) + ')', rows.reduce((a, r) => a + (r.c.plan === 'completo' ? r.tc.com : 0), 0), '#99F6E4']];
+    ['Turnos por la app, ' + FIJO() + ' c/u (' + rows.reduce((a, r) => a + (r.c.plan === 'completo' ? r.tc.n : 0), 0) + ')', rows.reduce((a, r) => a + (r.c.plan === 'completo' ? r.tc.com : 0), 0), '#99F6E4']];
   const retenido = rows.reduce((a, r) => a + r.r.comMp, 0);
   const mk = REAL ? ui.mes : mesKey(new Date()), [yy, mm] = mk.split('-').map(Number), diasMes = new Date(yy, mm, 0).getDate();
   const slots = [['Banner del barrio', money(P.banner) + '/mes', ads.filter(a => a.espacio === 'banner').length, PLATAFORMA.lugares.banner, 'lugares en el inicio'],
@@ -985,7 +987,7 @@ function viewAdminComercio(id) {
         ${inp('nombre', 'Nombre', c.nombre, 'required maxlength="60"')}
         <label class="f">Tipo<select name="tipo"><option value="comercio" ${!esServ(c) ? 'selected' : ''}>Comercio (vende productos)</option><option value="servicio" ${esServ(c) ? 'selected' : ''}>Servicio / profesional (toma turnos)</option></select></label>
         <label class="f">Rubro<select name="rubro"><optgroup label="Comercios">${RUBROS.map(r => `<option ${r === c.rubro ? 'selected' : ''}>${esc(r)}</option>`).join('')}</optgroup><optgroup label="Servicios">${RUBROS_SERV.map(r => `<option ${r === c.rubro ? 'selected' : ''}>${esc(r)}</option>`).join('')}</optgroup>${[...RUBROS, ...RUBROS_SERV].includes(c.rubro) ? '' : `<option selected>${esc(c.rubro)}</option>`}</select></label>
-        <label class="f">Plan<select name="plan"><option value="publicidad" ${c.plan === 'publicidad' ? 'selected' : ''}>Publicidad</option><option value="completo" ${c.plan === 'completo' ? 'selected' : ''}>Completo (vende online + ${PCT()} de los pedidos confirmados, o toma turnos)</option></select></label>
+        <label class="f">Plan<select name="plan"><option value="publicidad" ${c.plan === 'publicidad' ? 'selected' : ''}>Publicidad</option><option value="completo" ${c.plan === 'completo' ? 'selected' : ''}>Completo (vende online + ${PCT()} de los pedidos confirmados, o toma turnos a ${FIJO()} c/u)</option></select></label>
         <label class="f">Forma de pago del plan<select name="pago">${Object.entries(PLATAFORMA.pagos).map(([pl, ms]) => Object.entries(ms).map(([k, m]) => `<option value="${k}" ${(c.pago || pagoDefault(c.plan)) === k && c.plan === pl ? 'selected' : ''}>${pl === 'completo' ? 'Completo' : 'Publicidad'} · ${esc(m.txt)} · ${money(m.precio)}</option>`).join('')).join('')}</select></label>
         <label class="f">Paga desde (mes)<input name="pago_desde" type="month" value="${esc(c.pagoDesde || mesKey(new Date()))}"></label>
         ${vends ? `<label class="f">Vendedor que lo sumó<select name="vendedor_id"><option value="">Ninguno</option>${vends.map(v => `<option value="${esc(v.id)}" ${c.vendedor === v.id ? 'selected' : ''}>${esc(v.nombre)}</option>`).join('')}</select></label>
@@ -1213,7 +1215,7 @@ function viewGuia() {
   const contra = `<section class="pg"><div class="hoja contra"><div class="aviso libre" style="grid-area:1 / 1 / span 4 / span 2;gap:14px">
       <b style="font-size:30px">¿Querés estar en la próxima edición?</b>
       <span>Pasanos tu aviso (una foto o un diseño) y aparecé en la guía y en ${esc(PLATAFORMA.nombre)} todo el mes.</span>
-      <span><b>Publicidad:</b> ${money(PLATAFORMA.pagos.publicidad.mensual.precio)} por mes<br><b>Completo:</b> vendé o tomá turnos online, ${money(PLATAFORMA.pagos.completo.promo.precio)} el primer trimestre + ${PCT()} de los pedidos confirmados</span>
+      <span><b>Publicidad:</b> ${money(PLATAFORMA.pagos.publicidad.mensual.precio)} por mes<br><b>Completo:</b> vendé o tomá turnos online, ${money(PLATAFORMA.pagos.completo.promo.precio)} el primer trimestre + ${PCT()} de los pedidos confirmados (servicios: ${FIJO()} por turno)</span>
       <a href="#/comercios" class="mcta" style="align-self:center">Quiero anunciar ›</a>${creditos()}</div></div><div class="folio">— ${n} —</div></section>`;
   return `<div class="mag">
     <div class="mbar"><span class="row" style="gap:8px;min-width:0">${ic('book', 20)}<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Guía barrial</b></span>
@@ -1653,7 +1655,7 @@ function panelServicio(m, c, f, nombreMes, verComo, tm) {
     ${REAL ? '' : '<div class="demo">Demo: turnos de ejemplo. Los turnos que pidas desde este celular aparecen acá; todavía no se comparten entre dispositivos.</div>'}
     ${m.faltaTurnos ? `<div class="demo">Para usar la agenda falta activar los turnos en la base de datos: corré <b>supabase/turnos.sql</b> en Supabase (SQL Editor). Detalle: ${esc(m.faltaTurnos)}</div>` : ''}
     <div class="row sp" style="flex-wrap:wrap;gap:12px;align-items:flex-end"><div><h1 style="font-size:28px;font-weight:800">Hola, ${esc(c.nombre)}</h1><p class="sub" style="margin:4px 0 0;font-size:15px">${esc(c.rubro)} · Guía barrial</p></div>
-      <div class="card row" style="padding:10px 14px;gap:10px"><span class="sub">Tu plan</span><span class="tag ${on ? 'ok' : 'ad'}" style="font-size:14px">${on ? 'Completo' : 'Publicidad'}</span><b style="font-size:14px">${esc(modo(c).txt)} · ${money(modo(c).precio)}${on ? ' + ' + PCT() + ' por turno' : ''}</b></div></div>
+      <div class="card row" style="padding:10px 14px;gap:10px"><span class="sub">Tu plan</span><span class="tag ${on ? 'ok' : 'ad'}" style="font-size:14px">${on ? 'Completo' : 'Publicidad'}</span><b style="font-size:14px">${esc(modo(c).txt)} · ${money(modo(c).precio)}${on ? ' + ' + FIJO() + ' por turno' : ''}</b></div></div>
     <div class="kpis">${k('Vistas de tu ficha', Number(m.stats.vistas || 0).toLocaleString('es-AR'), esc(nombreMes))}${k('Clics a WhatsApp', m.stats.wa || 0, esc(nombreMes))}${on ? k('Turnos esta semana', T.filter(t => activo(t) || t.estado === 'realizado').length, T.filter(t => t.estado === 'cancelado').length + ' cancelados') + k('Por confirmar', T.filter(t => t.estado === 'pendiente').length, 'esta semana') : k('Llamadas', m.stats.llamadas || 0)}</div>
     ${on ? `<section class="card box"><div class="row sp" style="flex-wrap:wrap;gap:10px"><h2>Agenda</h2>
         <div class="row" style="gap:6px"><button class="btn sm ol" data-a="agsem" data-v="-7" aria-label="Semana anterior">‹</button><button class="btn sm ol" data-a="agdia" data-v="${hoy}">Hoy</button><button class="btn sm ol" data-a="agsem" data-v="7" aria-label="Semana siguiente">›</button></div></div>
@@ -1665,11 +1667,11 @@ function panelServicio(m, c, f, nombreMes, verComo, tm) {
       ${ui.agForm === 'turno' ? (sv.length ? formTurno : '<p class="note">Primero cargá tus servicios.</p>') : ui.agForm === 'bloqueo' ? formBloq : `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="agform" data-v="turno">+ Turno a mano</button><button class="btn sm ol" data-a="agform" data-v="bloqueo">Bloquear horario</button></div>`}
       <p class="note" style="margin:0">Los vecinos ven solo los horarios libres, nunca los datos de otros clientes. Un turno cancelado no se puede reactivar: cargá uno nuevo.</p></section>`
     : `<section class="card box" style="background:#ECFDF5;border-color:#A7F3D0"><h2 style="color:#065F46">Recibí turnos online</h2><p style="margin:0;color:#065F46">${m.stats.wa || 0} vecinos te escribieron por WhatsApp este mes. Con el plan Completo pueden reservar turno solos y vos manejás la agenda desde acá.</p><a class="btn go" style="align-self:flex-start" href="#/comercios">Ver plan Completo</a></section>`}
-    ${on ? `<section class="card box"><div class="row sp" style="flex-wrap:wrap"><h2>Turnos por la app y comisión ${PCT()}</h2><span class="sub">${esc(nombreMes)} · ${tm.n} turno${tm.n === 1 ? '' : 's'}</span></div>
-      ${tm.n ? `<div class="tw"><table class="t" style="min-width:640px"><thead><tr><th>Turno</th><th>Pedido el</th><th>Para el</th><th>Servicio</th><th>Cliente</th><th>Estado</th><th class="r">Precio</th><th class="r">Comisión ${PCT()}</th></tr></thead><tbody>
-        ${tm.ts.map(t => `<tr><th>#${esc(t.id)}</th><td>${new Date(t.creado || t.fecha).toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit' })}</td><td>${fechaCorta(t.fecha)}${t.inicio != null ? ' · ' + hm(t.inicio) : ''}</td><td>${esc(t.servicio)}</td><td>${esc(t.cliente)}</td><td>${tagT(t.estado)}</td><td class="r">${t.precio == null ? 'A convenir' : money(t.precio)}</td><td class="r">${money((Number(t.precio) || 0) * PLATAFORMA.comision)}</td></tr>`).join('')}</tbody>
+    ${on ? `<section class="card box"><div class="row sp" style="flex-wrap:wrap"><h2>Turnos por la app · ${FIJO()} por reserva</h2><span class="sub">${esc(nombreMes)} · ${tm.n} turno${tm.n === 1 ? '' : 's'}</span></div>
+      ${tm.n ? `<div class="tw"><table class="t" style="min-width:640px"><thead><tr><th>Turno</th><th>Pedido el</th><th>Para el</th><th>Servicio</th><th>Cliente</th><th>Estado</th><th class="r">Precio</th><th class="r">Cargo</th></tr></thead><tbody>
+        ${tm.ts.map(t => `<tr><th>#${esc(t.id)}</th><td>${new Date(t.creado || t.fecha).toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit' })}</td><td>${fechaCorta(t.fecha)}${t.inicio != null ? ' · ' + hm(t.inicio) : ''}</td><td>${esc(t.servicio)}</td><td>${esc(t.cliente)}</td><td>${tagT(t.estado)}</td><td class="r">${t.precio == null ? 'A convenir' : money(t.precio)}</td><td class="r">${FIJO()}</td></tr>`).join('')}</tbody>
         <tfoot><tr><th colspan="6">Total</th><td class="r">${money(tm.base)}</td><td class="r">${money(tm.com)}</td></tr></tfoot></table></div>` : '<p class="note" style="margin:0">Todavía no hay turnos pedidos por la app este mes.</p>'}
-      <p class="note" style="margin:0">Pagan comisión todos los turnos pedidos por la app, aunque después se cancelen o el cliente no vaya, sobre el precio publicado del servicio. Los turnos que cargás a mano y los servicios “a convenir” no pagan. Se suma a tu factura del mes.</p></section>` : ''}
+      <p class="note" style="margin:0">Cada turno reservado por la app paga ${FIJO()}, aunque después se cancele o el cliente no vaya. Los turnos que cargás a mano no pagan. Se suma a tu factura del mes.</p></section>` : ''}
     <section class="card box"><h2>Mis servicios</h2><p class="note" style="margin:0">Es lo que ven los vecinos en tu ficha${on ? ' y al pedir turno' : ''}. La duración define cuánto lugar ocupa cada turno. Para borrar uno, dejá vacío el nombre.</p>
       <form id="fservicios" style="display:flex;flex-direction:column;gap:10px">${[...sv, null].map(filaServ).join('')}<input type="hidden" name="n" value="${sv.length + 1}"><button class="btn" type="submit" style="align-self:flex-start">Guardar servicios</button></form></section>
     ${on ? `<section class="card box"><h2>Días y horarios de turnos</h2><p class="note" style="margin:0">Escribí los rangos así: <b>9 a 13, 16 a 20</b>. Vacío = ese día no atendés.</p>

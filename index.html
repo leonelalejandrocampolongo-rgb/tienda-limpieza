@@ -47,10 +47,10 @@ main{flex:1;padding:16px 16px 24px;display:flex;flex-direction:column;gap:22px}
 .chip{flex:none;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:#fff;font-weight:600;font-size:14px}
 .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px}
-.banner{position:relative;display:block;border-radius:20px;overflow:hidden;background:#7C2D12;color:#fff;padding:20px 18px 18px}
+.banner{position:relative;display:block;border-radius:18px;overflow:hidden;background:#7C2D12;color:#fff;padding:10px 16px 11px}
 .banner .k{position:absolute;top:10px;right:12px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.2);padding:3px 8px;border-radius:999px}
-.banner b{display:block;font-size:26px;line-height:1.1;margin:6px 0 8px;max-width:270px}
-.dots{display:flex;gap:6px;margin-top:14px}.dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.5)}.dots i.on{width:18px;background:#fff}
+.banner b{display:block;font-size:21px;line-height:1.12;margin:3px 0 4px;max-width:270px}
+.dots{display:flex;gap:6px;margin-top:8px}.dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.5)}.dots i.on{width:18px;background:#fff}
 .promo{flex:none;width:210px;padding:14px;display:flex;flex-direction:column;gap:6px}
 .tag{align-self:flex-start;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
 .tag.ad{color:var(--ad);background:var(--adbg)}.tag.ok{color:#166534;background:#DCFCE7}.tag.gr{color:#44403C;background:#F5F5F4}.tag.bl{color:#075985;background:#E0F2FE}.tag.red{color:#991B1B;background:#FEE2E2}
@@ -679,10 +679,10 @@ function viewHome() {
   const last = store.get('pedidos', [])[0];
   return `<div class="app">${topHeader()}
   <main>
-    ${bans.length ? `<div class="hs" style="scroll-snap-type:x mandatory">${bans.map((ban, i) => `<a href="#/c/${ban.id}" class="banner" style="flex:none;width:${bans.length > 1 ? '88%' : '100%'};scroll-snap-align:center"><span class="k">Publicidad</span><span style="font-size:13px;font-weight:600;color:#FED7AA">${esc(ban.nombre)}${ban.dist ? ' · a ' + esc(ban.dist) : ''}</span><b>${esc(ban.banner.titulo)}</b><span style="font-size:14px;color:#FFEDD5">${esc(ban.banner.sub || '')}</span>${bans.length > 1 ? `<span class="dots">${bans.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span>` : ''}</a>`).join('')}</div>` : ''}
     ${last && byId(last.comercio) ? `<button class="card row" data-a="repeat" style="padding:14px;text-align:left;border-color:#A7F3D0;background:#ECFDF5">${ic('repeat', 22, 'style="color:#047857;flex:none"')}<span style="flex:1"><b style="display:block">Repetir último pedido</b><span class="sub">${esc(byId(last.comercio).nombre)} · ${money(last.total)}</span></span>${ic('chev', 20)}</button>` : ''}
     <section class="sec"><div class="hs">${Object.entries(FILTROS).map(([k, t]) => `<button class="chip ${filtro === k ? 'on' : ''}" data-a="filtro" data-v="${k}">${k === 'online' ? ic('cart', 16, 'style="vertical-align:-3px;margin-right:4px"') : k === 'turnos' ? ic('cal', 16, 'style="vertical-align:-3px;margin-right:4px"') : ''}${t}</button>`).join('')}</div>
       <h2 style="margin-top:6px">Rubros</h2><div class="hs">${['Todos', ...rubros].map(r => `<button class="chip ${ui.rubro === r ? 'on' : ''}" data-a="rubro" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div></section>
+    ${bans.length ? `<div class="hs" style="scroll-snap-type:x mandatory">${bans.map((ban, i) => `<a href="#/c/${ban.id}" class="banner" style="flex:none;width:${bans.length > 1 ? '88%' : '100%'};scroll-snap-align:center"><span class="k">Publicidad</span><span style="font-size:13px;font-weight:600;color:#FED7AA">${esc(ban.nombre)}${ban.dist ? ' · a ' + esc(ban.dist) : ''}</span><b>${esc(ban.banner.titulo)}</b><span style="font-size:14px;color:#FFEDD5">${esc(ban.banner.sub || '')}</span>${bans.length > 1 ? `<span class="dots">${bans.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span>` : ''}</a>`).join('')}</div>` : ''}
     ${!q && ui.rubro === 'Todos' ? `<section class="sec"><div class="row sp"><h2>Promos del barrio</h2><a href="#/promos" class="sub" style="font-weight:600;color:var(--brand)">Ver todas</a></div><div class="hs">${allPromos().slice(0, 6).map(promoCard).join('')}</div></section>` : ''}
     ${porRubro ? (porRubro.length ? porRubro.map(([r, l]) => `<section class="sec"><div class="row sp"><h2>${esc(r)}</h2><span class="sub">${l.length}</span></div>${l.map(shopCard).join('')}</section>`).join('') : vacio)
       : `<section class="sec"><div class="row sp"><h2>${q ? 'Resultados' : esc(ui.rubro)}</h2><span class="sub">${list.length} resultado${list.length === 1 ? '' : 's'}</span></div>${list.map(shopCard).join('') || vacio}</section>`}
